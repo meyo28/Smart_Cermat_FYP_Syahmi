@@ -7,6 +7,7 @@ import 'theme/theme_controller.dart';
 import 'models/wallet_state.dart';
 import 'models/database_helper.dart';
 import 'services/auth_service.dart';
+import 'services/cloud.dart';
 import 'services/loan_reminders.dart';
 import 'pages/home_page.dart';
 import 'pages/wallet_page.dart';
@@ -21,7 +22,12 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Read the saved look first so the very first frame already has its colours.
   await ThemeController.instance.load();
+  // What the server sent last time (articles, announcements, loan rules), so
+  // everything works at once and offline. Then ask for fresh data in the
+  // background; if the server cannot be reached nothing changes.
+  await Cloud.instance.load();
   runApp(const SmartCermatApp());
+  unawaited(Cloud.instance.refresh());
 }
 
 class SmartCermatApp extends StatelessWidget {

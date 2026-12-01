@@ -67,13 +67,31 @@ class _AIPageState extends State<AIPage> {
       } else {
         _messages.add({
           'role': 'ai',
-          'text': _configured
-              ? 'Sorry, I could not process that. Please check your connection.'
-              : 'Gemini API key not configured. Run with --dart-define=GEMINI_API_KEY=...',
+          'text': _failureMessage(),
         });
       }
     });
     _scrollToBottom();
+  }
+
+  /// Why the AI did not answer, in words for the user.
+  String _failureMessage() {
+    if (!_configured) {
+      return 'Gemini API key not configured. Run with --dart-define=GEMINI_API_KEY=...';
+    }
+    switch (GeminiService.lastFailure) {
+      case AiFailure.switchedOff:
+        return 'The AI coach is switched off right now. Please try again later.';
+      case AiFailure.rateLimited:
+        return 'You have used a lot of AI requests this hour. Please try again a little later.';
+      case AiFailure.dailyLimit:
+        return 'The AI feature has reached its daily limit. Please try again tomorrow.';
+      case AiFailure.notConfigured:
+        return "The AI feature isn't set up on the server yet.";
+      case AiFailure.unavailable:
+      case AiFailure.none:
+        return 'Sorry, I could not process that. Please check your connection.';
+    }
   }
 
   void _scrollToBottom() {

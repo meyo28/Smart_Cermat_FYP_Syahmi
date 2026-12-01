@@ -10,7 +10,8 @@ class LoanProvider {
   const LoanProvider(this.name, this.bnpl, this.defaultInstallments);
 }
 
-const List<LoanProvider> loanProviders = [
+/// The plan types the app ships with. The server can replace them (see [LoanRules]).
+const List<LoanProvider> defaultLoanProviders = [
   LoanProvider('Atome', true, 3),
   LoanProvider('SPayLater', true, 3),
   LoanProvider('Grab PayLater', true, 3),
@@ -18,8 +19,82 @@ const List<LoanProvider> loanProviders = [
   LoanProvider('Other', false, 6),
 ];
 
+/// The plan types currently on offer (the defaults, or what the server sent).
+List<LoanProvider> get loanProviders => LoanRules.providers;
+
 bool isBnplProvider(String provider) =>
     loanProviders.any((p) => p.name == provider && p.bnpl);
+
+/// When the Loans tracker starts to warn: the share of monthly income that
+/// instalments take ("watch" and "high"), and how many BNPL plans at once is
+/// too many.
+class LoanThresholds {
+  final double watch;
+  final double high;
+  final int bnplCount;
+  const LoanThresholds({this.watch = 0.20, this.high = 0.35, this.bnplCount = 3});
+
+  static const defaults = LoanThresholds();
+
+  /// Values that make no sense (from a damaged or hand-edited response) are
+  /// rejected, so the app keeps its safe defaults.
+  static LoanThresholds? tryParse(Object? json) {
+    if (json is! Map) return null;
+    final w = json['watch'], h = json['high'], c = json['bnpl_count'];
+    if (w is! num || h is! num || c is! num) return null;
+    if (c != c.toInt()) return null;
+    final t = LoanThresholds(
+        watch: w.toDouble(), high: h.toDouble(), bnplCount: c.toInt());
+    final ok = t.watch > 0 &&
+        t.watch < 1 &&
+        t.high > 0 &&
+        t.high <= 1 &&
+        t.watch < t.high &&
+        t.bnplCount >= 1 &&
+        t.bnplCount <= 20;
+    return ok ? t : null;
+  }
+
+  Map<String, dynamic> toJson() =>
+      {'watch': watch, 'high': high, 'bnpl_count': bnplCount};
+}
+
+/// The loan settings in force right now. Starts as the built-in defaults and is
+/// updated when the server sends its own (see Cloud).
+class LoanRules {
+  LoanRules._();
+
+  static LoanThresholds thresholds = LoanThresholds.defaults;
+  static List<LoanProvider> providers = defaultLoanProviders;
+
+  /// Parses the server's plan types; null if the list is unusable.
+  static List<LoanProvider>? tryParseProviders(Object? json) {
+    if (json is! List || json.isEmpty || json.length > 12) return null;
+    final out = <LoanProvider>[];
+    final seen = <String>{};
+    for (final item in json) {
+      if (item is! Map) return null;
+      final name = item['name'];
+      final n = item['installments'];
+      final bnpl = item['bnpl'];
+      if (name is! String || name.trim().isEmpty || name.length > 30) return null;
+      if (n is! num || n != n.toInt() || n < 1 || n > 360) return null;
+      if (!seen.add(name.trim().toLowerCase())) return null;
+      out.add(LoanProvider(name.trim(), bnpl == true, n.toInt()));
+    }
+    return out;
+  }
+
+  static void apply({LoanThresholds? thresholds, List<LoanProvider>? providers}) {
+    if (thresholds != null) LoanRules.thresholds = thresholds;
+    if (providers != null) LoanRules.providers = providers;
+  }
+
+  static void reset() {
+    thresholds = LoanThresholds.defaults;
+    providers = defaultLoanProviders;
+  }
+}
 
 enum LoanStatus { overdue, dueSoon, upcoming, completed }
 
@@ -261,7 +336,8 @@ class LoanOverview {
       monthlyIncome > 0 ? monthlyCommitment / monthlyIncome : null;
 
   /// General guidance only, not financial advice. Most serious first.
-  List<LoanWarning> warnings(double monthlyIncome) {
+  List<LoanWarning> warnings(double monthlyIncome, {LoanThresholds? thresholds}) {
+    final t = thresholds ?? LoanRules.thresholds;
     final out = <LoanWarning>[];
     if (active.isEmpty) return out;
 
@@ -282,13 +358,13 @@ class LoanOverview {
       ));
     } else {
       final pct = (ratio * 100).round();
-      if (ratio > 0.35) {
+      if (ratio > t.high) {
         out.add(LoanWarning(
           WarningLevel.high,
           'Instalments take $pct% of your monthly income. That is high; '
           'many advisers suggest staying under 30%.',
         ));
-      } else if (ratio >= 0.20) {
+      } else if (ratio >= t.watch) {
         out.add(LoanWarning(
           WarningLevel.watch,
           'Instalments take $pct% of your monthly income. Be careful about '
@@ -297,7 +373,7 @@ class LoanOverview {
       }
     }
 
-    if (activeBnplCount >= 3) {
+    if (activeBnplCount >= t.bnplCount) {
       out.add(LoanWarning(
         WarningLevel.watch,
         'You have $activeBnplCount BNPL plans running at once. It is easy to '

@@ -8,7 +8,10 @@ import '../models/wallet_state.dart';
 import '../services/auth_service.dart';
 import '../services/loan_reminders.dart';
 import '../widgets/profile_avatar.dart';
+import '../services/cloud.dart';
 import 'appearance_sheet.dart';
+import 'feedback_sheet.dart';
+import 'learn_page.dart';
 import 'profile_page.dart';
 import 'budget_page.dart';
 import 'goal_page.dart';
@@ -335,6 +338,13 @@ class MorePageState extends State<MorePage> {
             'Theme and accent colour',
             onTap: () => showAppearanceSheet(context),
           ),
+          _buildMenuTile(
+            Icons.menu_book_outlined,
+            'Learn',
+            'Short reads on money, BNPL and scams',
+            onTap: () => Navigator.push(
+                context, MaterialPageRoute(builder: (_) => const LearnPage())),
+          ),
 
           // ---- NEW: My Wallets ----
           _buildMenuTile(
@@ -383,8 +393,25 @@ class MorePageState extends State<MorePage> {
               onTap: () => _showInfoDialog(
                     'Data & Privacy',
                     'SmartCermat complies with Personal Data Protection Act (PDPA) 2010. '
-                        'Your finances stay securely inside local SQLite storage.',
+                        'Your accounts, transactions, budgets, loans and photos stay on this phone.\n\n'
+                        'Only these things ever leave it:\n'
+                        '- AI features (Speak or Type, Scan Receipt, AI Coach) send the text or '
+                        'receipt photo you use to the AI service, through the SmartCermat server '
+                        'when your version has one. The server does not save what you send or what '
+                        'the AI answers. It only counts requests to keep usage fair.\n'
+                        '- Feedback you choose to send is stored without your name or account.\n'
+                        '- The app downloads articles, announcements and loan settings. Nothing '
+                        'about you is sent for that.\n\n'
+                        'A random install code (not tied to you) is used only to limit requests '
+                        'and to tell feedback from different phones apart.',
                   )),
+          if (Cloud.instance.enabled)
+            _buildMenuTile(
+              Icons.chat_bubble_outline,
+              'Send feedback',
+              'Report a problem or suggest an idea',
+              onTap: () => showFeedbackSheet(context),
+            ),
           _buildMenuTile(
             Icons.info_outline,
             'About SmartCermat',

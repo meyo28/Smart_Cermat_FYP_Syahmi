@@ -4,6 +4,8 @@ import '../models/database_helper.dart';
 import '../models/category_data.dart';
 import '../models/wallet_state.dart';
 import '../services/auth_service.dart';
+import '../widgets/announcement_banner.dart';
+import '../widgets/learn_teaser.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/wallet_card.dart';
 import 'add_transaction_sheet.dart';
@@ -359,7 +361,11 @@ class HomePageState extends State<HomePage> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 16),
+
+                    // ---- ANNOUNCEMENT (from the admin, if any) ----
+                    const AnnouncementBanner(),
+                    const SizedBox(height: 6),
 
                     // ---- AVAILABLE FUNDS ----
                     Padding(
@@ -562,6 +568,10 @@ class HomePageState extends State<HomePage> {
                         ],
                       ),
                     ),
+                    const SizedBox(height: 16),
+
+                    // ---- TIP OF THE DAY ----
+                    const LearnTeaser(),
                   ],
                 ),
               ),

@@ -3,15 +3,34 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'cloud.dart';
+
+/// Why the last AI request did not work, so the screen can say something useful.
+enum AiFailure { none, switchedOff, notConfigured, rateLimited, dailyLimit, unavailable }
 
 class GeminiService {
+  /// Normally a key built into the app (--dart-define=GEMINI_API_KEY=...) is
+  /// used. When a SmartCermat server is set up (see Cloud), requests go through
+  /// it instead and the key stays on the server.
+  GeminiService({http.Client? client, Cloud? cloud, String? apiKey})
+      : _client = client ?? http.Client(),
+        _cloud = cloud ?? Cloud.instance,
+        _apiKey = apiKey ?? GeminiService.apiKey;
+
   static const String apiKey = String.fromEnvironment('GEMINI_API_KEY');
+
+  final http.Client _client;
+  final Cloud _cloud;
+  final String _apiKey;
+
+  /// What went wrong with the most recent request (none if it worked).
+  static AiFailure lastFailure = AiFailure.none;
 
   /// Tried in order. If one is overloaded, times out, or doesn't exist for
   /// your key (404), the next one is used.
   static const List<String> models = [
     'gemini-3.5-flash-lite',
-    'gemini-3.6-flash', // <-- Added fallback just in case
+    'gemini-3.6-flash', // fallback if the first is unavailable
   ];
 
   static const int _maxAttemptsPerModel = 2;
@@ -28,26 +47,45 @@ class GeminiService {
     'Education',
   ];
 
-  bool get isConfigured => apiKey.isNotEmpty;
+  bool get _useProxy => _cloud.enabled;
+
+  bool get isConfigured => _useProxy || _apiKey.isNotEmpty;
+
+  /// The server decides which models may be used when it is in charge.
+  List<String> get _models => _useProxy && _cloud.config.aiModels.isNotEmpty
+      ? _cloud.config.aiModels
+      : models;
 
   // ---------------------------------------------------------------------------
   // Shared request helper: retry on overload, switch model on timeout / 404
   // ---------------------------------------------------------------------------
-  Future<http.Response?> _generate(String body) async {
-    for (final m in models) {
-      final uri = Uri.parse(
-        'https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent',
-      );
+  /// [task] tells the server which feature asked (for its usage numbers only).
+  Future<http.Response?> _generate(String body, {String task = 'other'}) async {
+    lastFailure = AiFailure.none;
+    if (_cloud.aiBlocked) {
+      lastFailure = AiFailure.switchedOff;
+      return null;
+    }
+
+    final proxyHeaders = _useProxy
+        ? {'Content-Type': 'application/json', ...await _cloud.headers(install: true, task: task)}
+        : null;
+
+    for (final m in _models) {
+      final uri = _useProxy
+          ? _cloud.uri('gemini.php', {'model': m})
+          : Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent');
 
       for (var attempt = 0; attempt < _maxAttemptsPerModel; attempt++) {
         try {
-          final res = await http
+          final res = await _client
               .post(
                 uri,
-                headers: {
-                  'Content-Type': 'application/json',
-                  'x-goog-api-key': apiKey,
-                },
+                headers: proxyHeaders ??
+                    {
+                      'Content-Type': 'application/json',
+                      'x-goog-api-key': _apiKey,
+                    },
                 body: body,
               )
               .timeout(_requestTimeout);
@@ -55,6 +93,16 @@ class GeminiService {
           if (res.statusCode == 200) return res;
 
           debugPrint('AI [$m] attempt ${attempt + 1}: ${res.statusCode}');
+
+          // The SmartCermat server refusing on purpose (its own message, not
+          // Google's): do not retry, and remember why.
+          if (_useProxy) {
+            final why = _serverRefusal(res);
+            if (why != null) {
+              lastFailure = why;
+              return null;
+            }
+          }
 
           // Model missing or retired: go straight to the next model
           if (res.statusCode == 404) break;
@@ -70,7 +118,8 @@ class GeminiService {
           }
 
           // 400 / 401 / 403: a problem with the request or key, so stop
-          debugPrint('AI Error [$m] ${res.statusCode}: ${res.body}');
+          debugPrint('AI Error [$m] ${res.statusCode}');
+          lastFailure = AiFailure.unavailable;
           return null;
         } on TimeoutException {
           // A hanging model rarely recovers within seconds, so switch models
@@ -84,6 +133,31 @@ class GeminiService {
         }
       }
     }
+    lastFailure = AiFailure.unavailable;
+    return null;
+  }
+
+  /// Recognises the server's own refusals, which look like {"error": "rate_limited"}
+  /// (a string). Google's errors have an object there, so they are not mistaken for these.
+  AiFailure? _serverRefusal(http.Response res) {
+    try {
+      final j = jsonDecode(res.body);
+      if (j is! Map || j['error'] is! String) return null;
+      switch (j['error']) {
+        case 'ai_disabled':
+          return AiFailure.switchedOff;
+        case 'ai_not_configured':
+          return AiFailure.notConfigured;
+        case 'rate_limited':
+          return AiFailure.rateLimited;
+        case 'daily_limit':
+          return AiFailure.dailyLimit;
+        case 'unauthorized':
+        case 'bad_install_id':
+        case 'model_not_allowed':
+          return AiFailure.unavailable;
+      }
+    } catch (_) {}
     return null;
   }
 
@@ -172,7 +246,7 @@ class GeminiService {
         'generationConfig': {'temperature': temperature},
     });
 
-    final res = await _generate(body);
+    final res = await _generate(body, task: 'other');
     if (res == null) return null;
     return _parseTextResponse(res);
   }
@@ -236,7 +310,7 @@ Reply with ONLY JSON:
       },
     });
 
-    final res = await _generate(body);
+    final res = await _generate(body, task: 'quick_entry');
     if (res == null) return null;
     final data = _parseJsonResponse(res);
     if (data == null) return null;
@@ -311,7 +385,7 @@ Respond with JSON in this format:
       'generationConfig': {'responseMimeType': 'application/json'},
     });
 
-    final res = await _generate(body);
+    final res = await _generate(body, task: 'scan_receipt');
     if (res == null) return null;
 
     final data = _parseJsonResponse(res);
@@ -389,7 +463,7 @@ You understand PTPTN, e-wallets, BNPL, and EPF. This is educational guidance, no
       'generationConfig': {'responseMimeType': 'application/json'},
     });
 
-    final res = await _generate(body);
+    final res = await _generate(body, task: 'chat');
     if (res == null) return null;
 
     final data = _parseJsonResponse(res);

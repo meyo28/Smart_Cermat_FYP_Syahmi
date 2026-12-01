@@ -280,9 +280,9 @@ class _LoansPageState extends State<LoansPage> {
                 value: ratio.clamp(0.0, 1.0),
                 minHeight: 8,
                 backgroundColor: Colors.white24,
-                color: ratio > 0.35
+                color: ratio > LoanRules.thresholds.high
                     ? AppColors.danger
-                    : ratio >= 0.20
+                    : ratio >= LoanRules.thresholds.watch
                         ? AppColors.warning
                         : AppColors.success,
               ),
