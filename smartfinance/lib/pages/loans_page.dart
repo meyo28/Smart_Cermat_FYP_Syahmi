@@ -37,17 +37,7 @@ class _LoansPageState extends State<LoansPage> {
   Future<void> _load() async {
     final db = DatabaseHelper();
     final loans = await db.getLoans();
-
-    // Monthly income: the figure from Profile, else what came in this month.
-    var income =
-        ((await db.getProfile())?['monthlyIncome'] as num?)?.toDouble() ?? 0;
-    if (income <= 0) {
-      final month = await db.getTransactionsForMonth(DateTime.now());
-      income = month.fold<double>(0, (s, t) {
-        final a = (t['amount'] as num).toDouble();
-        return a > 0 ? s + a : s;
-      });
-    }
+    final income = await db.getMonthlyIncomeEstimate();
 
     if (!mounted) return;
     setState(() {

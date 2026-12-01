@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/database_helper.dart';
+import '../models/loan.dart';
 import '../models/wallet_state.dart';
 import '../services/gemini_service.dart';
 
@@ -14,7 +15,7 @@ class _AIPageState extends State<AIPage> {
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
-  List<Map<String, dynamic>> _messages = [
+  final List<Map<String, dynamic>> _messages = [
     {
       'role': 'ai',
       'text': 'Hi! Ask me about your spending in English or Bahasa Malaysia.',
@@ -43,7 +44,15 @@ class _AIPageState extends State<AIPage> {
     final scopedQuery = ws.isAllSelected
         ? query
         : '$query\n\n(Context: this is the "$walletLabel" wallet only.)';
-    final response = await GeminiService().chatWithData(scopedQuery, txs);
+    // Loans are not tied to one wallet, so the coach always sees all of them.
+    final db = DatabaseHelper();
+    final loanSummary = loansForAi(
+      await db.getLoans(),
+      await db.getMonthlyIncomeEstimate(),
+      DateTime.now(),
+    );
+    final response = await GeminiService()
+        .chatWithData(scopedQuery, txs, loanSummary: loanSummary);
 
     setState(() {
       _isLoading = false;
@@ -161,6 +170,9 @@ class _AIPageState extends State<AIPage> {
               _buildPromptChip('How much on food?'),
               _buildPromptChip('Berapa saya belanja bulan ini?'),
               _buildPromptChip('Analyze my spending'),
+              _buildPromptChip('Am I borrowing too much?'),
+              _buildPromptChip('Bila bayaran PayLater saya?'),
+              _buildPromptChip('Can I afford a new BNPL plan?'),
             ]),
           ),
           Padding(

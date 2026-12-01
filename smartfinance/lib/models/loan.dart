@@ -179,6 +179,53 @@ class Loan {
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 }
 
+const _monthNames = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+];
+
+/// A plain-text summary of the user's loans for the AI Coach. Empty when
+/// there are no plans, so the coach prompt stays unchanged for those users.
+String loansForAi(List<Loan> loans, double monthlyIncome, DateTime now) {
+  if (loans.isEmpty) return '';
+  final o = LoanOverview.of(loans, now);
+  final b = StringBuffer();
+
+  if (o.active.isEmpty) {
+    return '${loans.length} loan/BNPL plan(s) recorded, all fully paid.';
+  }
+
+  const maxPlans = 15;
+  for (final l in o.active.take(maxPlans)) {
+    final days = l.daysUntilDue(now);
+    final due = l.nextDueDate == null
+        ? ''
+        : ', next due ${l.nextDueDate!.day} ${_monthNames[l.nextDueDate!.month - 1]} '
+            '${l.nextDueDate!.year}'
+            '${days == null ? '' : days < 0 ? ' (OVERDUE by ${-days} day${days == -1 ? '' : 's'})' : days == 0 ? ' (today)' : ' (in $days day${days == 1 ? '' : 's'})'}';
+    b.writeln('- ${l.provider}: ${l.name}, '
+        'RM ${l.installmentAmount.toStringAsFixed(2)} per month, '
+        '${l.paidInstallments} of ${l.totalInstallments} paid, '
+        'RM ${l.remainingAmount.toStringAsFixed(2)} left$due');
+  }
+  if (o.active.length > maxPlans) {
+    b.writeln('- ...and ${o.active.length - maxPlans} more plans');
+  }
+
+  b.writeln('Total due every month: RM ${o.monthlyCommitment.toStringAsFixed(2)}; '
+      'total still to pay: RM ${o.totalRemaining.toStringAsFixed(2)}; '
+      'BNPL plans running: ${o.activeBnplCount}; overdue: ${o.overdueCount}.');
+
+  final ratio = o.commitmentRatio(monthlyIncome);
+  if (ratio != null) {
+    b.writeln('Monthly income: RM ${monthlyIncome.toStringAsFixed(2)}; '
+        'instalments are ${(ratio * 100).round()}% of it.');
+  } else {
+    b.writeln('Monthly income is not known.');
+  }
+  return b.toString().trim();
+}
+
 enum WarningLevel { info, watch, high }
 
 class LoanWarning {

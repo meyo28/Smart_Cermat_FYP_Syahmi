@@ -330,9 +330,24 @@ Respond with JSON in this format:
   // ---------------------------------------------------------------------------
   /// Returns a structured response:
   /// { "answer": "...", "dataUsed": ["Food: RM 320", ...], "limitations": "..." }
+  ///
+  /// [loanSummary] is the user's Loans & BNPL plans as plain text (see
+  /// `loansForAi`); pass '' or null when they have none.
   Future<Map<String, dynamic>?> chatWithData(
-      String userQuery, List<Map<String, dynamic>> transactions) async {
+      String userQuery, List<Map<String, dynamic>> transactions,
+      {String? loanSummary}) async {
     if (!isConfigured) return null;
+
+    final hasLoans = loanSummary != null && loanSummary.trim().isNotEmpty;
+    final loanSection = hasLoans
+        ? '''
+
+The user's loan and BNPL plans (from the Loans tracker; paid in equal monthly instalments):
+$loanSummary
+
+When the question is about debt, BNPL, instalments, affordability or borrowing, use these plans. Be kind and practical, never judgemental. Gently point out risks that are really in the data (overdue payments, instalments taking a large share of income, many BNPL plans at once) and suggest one concrete next step. As a general guideline, instalments under about 30% of income are easier to manage. Do not invent plans or figures that are not listed.
+'''
+        : '';
 
     final txData = transactions.map((tx) {
       final date = tx['date'].toString().split('T')[0];
@@ -345,7 +360,7 @@ You are SmartCermat, a Malaysian personal financial assistant. Reply in the same
 
 Here is the user's recent transaction data (SQLite, on-device):
 ${txData.isEmpty ? 'No transactions recorded yet.' : txData}
-
+$loanSection
 The user asks: "$userQuery"
 
 Reply with ONLY a JSON object in this exact shape:

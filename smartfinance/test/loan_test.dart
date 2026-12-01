@@ -104,6 +104,49 @@ void main() {
     expect(back.reminderDays, 2);
   });
 
+  group('loansForAi', () {
+    final now = DateTime(2026, 12, 10);
+
+    test('empty when there are no plans', () {
+      expect(loansForAi([], 2000, now), '');
+    });
+
+    test('lists plans with due info and totals', () {
+      final text = loansForAi([
+        _loan(amount: 83.33, paid: 1, due: DateTime(2026, 12, 15)),
+        _loan(
+            provider: 'Bank financing',
+            amount: 400,
+            total: 12,
+            due: DateTime(2026, 12, 8)),
+      ], 2000, now);
+      expect(text, contains('Atome: Test, RM 83.33 per month, 1 of 3 paid'));
+      expect(text, contains('RM 166.66 left'));
+      expect(text, contains('next due 15 Dec 2026 (in 5 days)'));
+      expect(text, contains('OVERDUE by 2 days'));
+      expect(text, contains('Total due every month: RM 483.33'));
+      expect(text, contains('24% of it')); // 483.33 / 2000
+      expect(text, contains('overdue: 1'));
+    });
+
+    test('says so when income is unknown', () {
+      expect(loansForAi([_loan()], 0, now), contains('income is not known'));
+    });
+
+    test('all paid is a one-liner', () {
+      final text = loansForAi([_loan(paid: 3)], 2000, now);
+      expect(text, contains('all fully paid'));
+      expect(text, isNot(contains('per month')));
+    });
+
+    test('long lists are capped', () {
+      final loans = List.generate(20, (_) => _loan(amount: 10));
+      final text = loansForAi(loans, 5000, now);
+      expect(text, contains('and 5 more plans'));
+      expect(RegExp('per month').allMatches(text).length, 15);
+    });
+  });
+
   group('overview', () {
     final now = DateTime(2026, 12, 10);
 

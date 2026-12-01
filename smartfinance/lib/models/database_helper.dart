@@ -617,6 +617,19 @@ class DatabaseHelper {
     });
   }
 
+  /// Best guess at monthly income: the figure saved in Profile, else what came
+  /// in this month across all wallets. 0 if neither is known.
+  Future<double> getMonthlyIncomeEstimate() async {
+    final fromProfile =
+        ((await getProfile())?['monthlyIncome'] as num?)?.toDouble() ?? 0;
+    if (fromProfile > 0) return fromProfile;
+    final month = await getTransactionsForMonth(DateTime.now());
+    return month.fold<double>(0, (s, t) {
+      final a = (t['amount'] as num).toDouble();
+      return a > 0 ? s + a : s;
+    });
+  }
+
   // ---------- PROFILE ----------
   Future<Map<String, dynamic>?> getProfile() async {
     final db = await database;
