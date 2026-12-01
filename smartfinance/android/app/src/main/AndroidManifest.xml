@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- allowBackup is off so the finance database is never copied to the
+         user's Google account: the app promises "your data stays on this device". -->
     <application
+        android:allowBackup="false"
         android:label="SmartCermat"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
@@ -58,7 +61,6 @@
     </queries>
 
     <uses-permission android:name="android.permission.CAMERA" />
-<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
 <uses-feature android:name="android.hardware.camera" android:required="false" />
 <uses-permission android:name="android.permission.INTERNET"/>
 <!-- Speak or Type: voice input for adding transactions. -->

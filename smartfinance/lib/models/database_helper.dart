@@ -673,19 +673,4 @@ class DatabaseHelper {
         where: 'username = ?', whereArgs: [username], limit: 1);
     return rows.isNotEmpty;
   }
-
-  // ---------- WIPE ----------
-  Future<void> deleteAllData() async {
-    final db = await database;
-    // Only this account's receipts: the receipts folder is shared on-device.
-    final receipts = await db.query('transactions',
-        columns: ['receiptPath'], where: 'receiptPath IS NOT NULL');
-    for (final r in receipts) {
-      await ReceiptStorage.delete(r['receiptPath'] as String?);
-    }
-    await db.delete('transactions');
-    await db.delete('budgets');
-    await db.delete('goals');
-    await db.delete('loans');
-  }
 }
