@@ -1,0 +1,671 @@
+import 'dart:io';
+import 'package:sqflite/sqflite.dart';
+import 'package:path/path.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../services/receipt_storage.dart';
+import 'loan.dart';
+
+/// One shared database (`finai.db`) holds the login accounts only.
+/// Every account's own data (wallets, transactions, budgets, goals, profile)
+/// lives in its own file, `finai_u_<hex of username>.db`, so accounts can
+/// never see each other's data.
+class DatabaseHelper {
+  static final DatabaseHelper _instance = DatabaseHelper._internal();
+  factory DatabaseHelper() => _instance;
+  DatabaseHelper._internal();
+
+  static const String _sharedDbName = 'finai.db';
+  static const String _legacyClaimedKey = 'legacy_data_claimed';
+
+  Database? _authDb; // shared: users table
+  Database? _userDb; // current account's data
+  String? _userDbName;
+  String? _currentUser;
+
+  /// Database holding the login accounts.
+  Future<Database> get _auth async {
+    _authDb ??= await _openDb(_sharedDbName);
+    return _authDb!;
+  }
+
+  /// The current account's database (or the shared one before anyone logs in).
+  Future<Database> get database async {
+    if (_currentUser == null) return _auth;
+    final name = _dbNameFor(_currentUser!);
+    if (_userDb != null && _userDbName == name) return _userDb!;
+    await _userDb?.close();
+    _userDb = await _openDb(name);
+    _userDbName = name;
+    return _userDb!;
+  }
+
+  // ---------- PER-ACCOUNT DATABASES ----------
+  /// Hex-encoding keeps the file name safe and unique per exact username.
+  String _dbNameFor(String user) {
+    final hex =
+        user.codeUnits.map((c) => c.toRadixString(16).padLeft(4, '0')).join();
+    return 'finai_u_$hex.db';
+  }
+
+  /// Call after login/sign-up, and when an existing session is restored.
+  Future<void> useUser(String username) async {
+    final name = _dbNameFor(username);
+    if (_currentUser == username && _userDb != null && _userDbName == name) {
+      return;
+    }
+    final dir = await getDatabasesPath();
+    final target = join(dir, name);
+    if (!await databaseExists(target)) {
+      await _claimLegacyData(dir, target);
+    }
+    _currentUser = username;
+    await database; // open it now
+  }
+
+  /// Call on logout.
+  Future<void> clearUser() async {
+    _currentUser = null;
+    await _userDb?.close();
+    _userDb = null;
+    _userDbName = null;
+  }
+
+  /// Before accounts had their own files, all data was in `finai.db`.
+  /// The first account that logs in after the update inherits a copy of it;
+  /// every account after that starts empty.
+  Future<void> _claimLegacyData(String dir, String target) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_legacyClaimedKey) ?? false) return;
+
+    final legacy = join(dir, _sharedDbName);
+    if (!await databaseExists(legacy)) {
+      await prefs.setBool(_legacyClaimedKey, true);
+      return;
+    }
+
+    // Make sure nothing holds the shared file open while it is copied.
+    await _authDb?.close();
+    _authDb = null;
+
+    await File(legacy).copy(target);
+    await prefs.setBool(_legacyClaimedKey, true);
+
+    // The copy also contains the login table; remove it from the account's file.
+    try {
+      final copy = await openDatabase(target);
+      await copy.delete('users');
+      await copy.close();
+    } catch (_) {
+      // Not critical: the table is simply never read from this file.
+    }
+  }
+
+  Future<Database> _openDb(String fileName) async {
+    final path = join(await getDatabasesPath(), fileName);
+    return await openDatabase(
+      path,
+      version: 8,
+      onCreate: (db, version) async {
+        await _createV1(db);
+        await _createV2(db);
+        await _createV3(db);
+        await _createV4(db);
+        await _createV5(db);
+        await _createV6(db);
+        await _createV7(db);
+        await _createV8(db);
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) await _createV2(db);
+        if (oldVersion < 3) await _createV3(db);
+        if (oldVersion < 4) await _createV4(db);
+        if (oldVersion < 5) await _createV5(db, migrate: true);
+        if (oldVersion < 6) await _createV6(db);
+        if (oldVersion < 7) await _createV7(db);
+        if (oldVersion < 8) await _createV8(db);
+      },
+    );
+  }
+
+  Future<void> _createV1(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS transactions(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT,
+        category TEXT,
+        amount REAL,
+        date TEXT,
+        isScanned INTEGER
+      )
+    ''');
+  }
+
+  Future<void> _createV2(Database db) async {
+    await _safeAddColumn(db, 'transactions', 'note TEXT');
+    await _safeAddColumn(db, 'transactions', 'account TEXT DEFAULT "Default"');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS budgets(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        category TEXT,
+        monthlyLimit REAL,
+        month TEXT
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS goals(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT,
+        target REAL,
+        saved REAL,
+        deadline TEXT
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS user_profile(
+        id INTEGER PRIMARY KEY,
+        name TEXT,
+        monthlyIncome REAL,
+        currency TEXT DEFAULT 'RM'
+      )
+    ''');
+  }
+
+  Future<void> _createV3(Database db) async {
+    await _safeAddColumn(db, 'goals', 'startDate TEXT');
+    await _safeAddColumn(db, 'goals', 'endDate TEXT');
+  }
+
+  Future<void> _createV4(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS users(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        username TEXT UNIQUE NOT NULL,
+        passwordHash TEXT NOT NULL,
+        salt TEXT NOT NULL,
+        createdAt TEXT
+      )
+    ''');
+  }
+
+  /// DB v5: Multi-wallet support.
+  /// - Creates `wallets` table.
+  /// - Adds `wallet_id` to `transactions` and `budgets`.
+  /// - Backfills existing `account` text into wallets (when migrating).
+  Future<void> _createV5(Database db, {bool migrate = false}) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS wallets(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        type TEXT DEFAULT 'bank',
+        color INTEGER,
+        icon TEXT,
+        startingBalance REAL DEFAULT 0,
+        createdAt TEXT
+      )
+    ''');
+
+    await _safeAddColumn(db, 'transactions', 'wallet_id INTEGER');
+    await _safeAddColumn(db, 'budgets', 'wallet_id INTEGER');
+
+    // Ensure at least one wallet exists
+    final existing = await db.query('wallets', limit: 1);
+    int defaultWalletId;
+    if (existing.isEmpty) {
+      defaultWalletId = await db.insert('wallets', {
+        'name': 'Cash',
+        'type': 'cash',
+        'color': 0xFF00796B,
+        'icon': 'wallet',
+        'startingBalance': 0.0,
+        'createdAt': DateTime.now().toIso8601String(),
+      });
+    } else {
+      defaultWalletId = existing.first['id'] as int;
+    }
+
+    if (migrate) {
+      // Map old `account` strings to distinct wallets, then set wallet_id.
+      final rows = await db.rawQuery(
+        'SELECT DISTINCT account FROM transactions WHERE wallet_id IS NULL',
+      );
+      final Map<String, int> accountToWallet = {'Default': defaultWalletId};
+
+      for (final row in rows) {
+        final acc = (row['account'] as String?)?.trim();
+        if (acc == null || acc.isEmpty) continue;
+        if (accountToWallet.containsKey(acc)) continue;
+
+        final id = await db.insert('wallets', {
+          'name': acc,
+          'type': 'bank',
+          'color': 0xFF00796B,
+          'icon': 'wallet',
+          'startingBalance': 0.0,
+          'createdAt': DateTime.now().toIso8601String(),
+        });
+        accountToWallet[acc] = id;
+      }
+
+      for (final entry in accountToWallet.entries) {
+        await db.update(
+          'transactions',
+          {'wallet_id': entry.value},
+          where: 'wallet_id IS NULL AND (account = ? OR account IS NULL)',
+          whereArgs: [entry.key],
+        );
+      }
+
+      // Any leftovers (null account) go to default
+      await db.update(
+        'transactions',
+        {'wallet_id': defaultWalletId},
+        where: 'wallet_id IS NULL',
+      );
+
+      // Assign orphan budgets to default wallet
+      await db.update(
+        'budgets',
+        {'wallet_id': defaultWalletId},
+        where: 'wallet_id IS NULL',
+      );
+    }
+  }
+
+  /// DB v6: card design + gallery image for wallets and savings goals.
+  Future<void> _createV6(Database db) async {
+    await _safeAddColumn(db, 'wallets', 'bank TEXT');
+    await _safeAddColumn(db, 'wallets', 'design TEXT');
+    await _safeAddColumn(db, 'wallets', 'imagePath TEXT');
+    await _safeAddColumn(db, 'goals', 'design TEXT');
+    await _safeAddColumn(db, 'goals', 'imagePath TEXT');
+  }
+
+  /// DB v7: saved receipt photo for transactions added via Scan Receipt.
+  Future<void> _createV7(Database db) async {
+    await _safeAddColumn(db, 'transactions', 'receiptPath TEXT');
+  }
+
+  /// DB v8: Loans & BNPL tracker.
+  Future<void> _createV8(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS loans(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        provider TEXT,
+        installmentAmount REAL,
+        totalInstallments INTEGER,
+        paidInstallments INTEGER DEFAULT 0,
+        nextDueDate TEXT,
+        dueDay INTEGER,
+        reminderDays INTEGER DEFAULT 1,
+        wallet_id INTEGER,
+        note TEXT,
+        createdAt TEXT
+      )
+    ''');
+  }
+
+  Future<void> _safeAddColumn(
+      Database db, String table, String columnDef) async {
+    final cols = await db.rawQuery('PRAGMA table_info($table)');
+    final colName = columnDef.split(' ').first;
+    final exists = cols.any((c) => c['name'] == colName);
+    if (!exists) {
+      await db.execute('ALTER TABLE $table ADD COLUMN $columnDef');
+    }
+  }
+
+  // ---------- WALLETS ----------
+  Future<int> insertWallet(Map<String, dynamic> wallet) async {
+    final db = await database;
+    return await db.insert('wallets', {
+      ...wallet,
+      'createdAt': wallet['createdAt'] ?? DateTime.now().toIso8601String(),
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> getWallets() async {
+    final db = await database;
+    return await db.query('wallets', orderBy: 'id ASC');
+  }
+
+  Future<Map<String, dynamic>?> getWallet(int id) async {
+    final db = await database;
+    final rows = await db.query('wallets', where: 'id = ?', whereArgs: [id], limit: 1);
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<int> updateWallet(int id, Map<String, dynamic> wallet) async {
+    final db = await database;
+    return await db.update('wallets', wallet, where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// Deletes a wallet AND all its transactions/budgets.
+  /// Returns false if this is the last wallet (must always keep one).
+  Future<bool> deleteWallet(int id) async {
+    final db = await database;
+    final count = Sqflite.firstIntValue(
+            await db.rawQuery('SELECT COUNT(*) FROM wallets')) ??
+        0;
+    if (count <= 1) return false;
+
+    await db.delete('transactions', where: 'wallet_id = ?', whereArgs: [id]);
+    await db.delete('budgets', where: 'wallet_id = ?', whereArgs: [id]);
+    await db.delete('wallets', where: 'id = ?', whereArgs: [id]);
+    return true;
+  }
+
+  Future<double> getWalletBalance(int walletId) async {
+    final db = await database;
+    final wallet = await getWallet(walletId);
+    final starting = (wallet?['startingBalance'] as num?)?.toDouble() ?? 0.0;
+    final result = await db.rawQuery(
+      'SELECT SUM(amount) as total FROM transactions WHERE wallet_id = ?',
+      [walletId],
+    );
+    final txSum = (result.isNotEmpty && result.first['total'] != null)
+        ? (result.first['total'] as num).toDouble()
+        : 0.0;
+    return starting + txSum;
+  }
+
+  // ---------- TRANSACTIONS ----------
+  Future<int> insertTransaction(Map<String, dynamic> transaction) async {
+    final db = await database;
+    return await db.insert('transactions', transaction);
+  }
+
+  Future<int> updateTransaction(int id, Map<String, dynamic> tx) async {
+    final db = await database;
+    return await db.update('transactions', tx, where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// Deletes the transaction and its saved receipt photo, if any.
+  Future<int> deleteTransaction(int id) async {
+    final db = await database;
+    final rows = await db.query('transactions',
+        columns: ['receiptPath'], where: 'id = ?', whereArgs: [id], limit: 1);
+    final n =
+        await db.delete('transactions', where: 'id = ?', whereArgs: [id]);
+    if (rows.isNotEmpty) {
+      await ReceiptStorage.delete(rows.first['receiptPath'] as String?);
+    }
+    return n;
+  }
+
+  Future<bool> hasAnyTransactions() async {
+    final db = await database;
+    final n = Sqflite.firstIntValue(
+            await db.rawQuery('SELECT COUNT(*) FROM transactions')) ??
+        0;
+    return n > 0;
+  }
+
+  /// If [walletId] is null, returns ALL transactions (All view).
+  Future<List<Map<String, dynamic>>> getTransactions({int? walletId}) async {
+    final db = await database;
+    if (walletId == null) {
+      return await db.query('transactions', orderBy: 'date DESC');
+    }
+    return await db.query(
+      'transactions',
+      where: 'wallet_id = ?',
+      whereArgs: [walletId],
+      orderBy: 'date DESC',
+    );
+  }
+
+  /// Transactions with `start <= date < end` (end is exclusive), newest first.
+  /// If [walletId] is null, covers all wallets.
+  Future<List<Map<String, dynamic>>> getTransactionsInRange(
+    DateTime start,
+    DateTime end, {
+    int? walletId,
+  }) async {
+    final db = await database;
+    final s = start.toIso8601String();
+    final e = end.toIso8601String();
+    if (walletId == null) {
+      return await db.query(
+        'transactions',
+        where: 'date >= ? AND date < ?',
+        whereArgs: [s, e],
+        orderBy: 'date DESC',
+      );
+    }
+    return await db.query(
+      'transactions',
+      where: 'date >= ? AND date < ? AND wallet_id = ?',
+      whereArgs: [s, e, walletId],
+      orderBy: 'date DESC',
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getTransactionsForMonth(
+    DateTime month, {
+    int? walletId,
+  }) {
+    return getTransactionsInRange(
+      DateTime(month.year, month.month, 1),
+      DateTime(month.year, month.month + 1, 1),
+      walletId: walletId,
+    );
+  }
+
+  Future<double> getTotalBalance({int? walletId}) async {
+    final db = await database;
+    double starting = 0.0;
+    if (walletId != null) {
+      final w = await getWallet(walletId);
+      starting = (w?['startingBalance'] as num?)?.toDouble() ?? 0.0;
+    } else {
+      final rows = await db.rawQuery('SELECT SUM(startingBalance) as s FROM wallets');
+      starting = (rows.isNotEmpty && rows.first['s'] != null)
+          ? (rows.first['s'] as num).toDouble()
+          : 0.0;
+    }
+
+    final result = walletId == null
+        ? await db.rawQuery('SELECT SUM(amount) as total FROM transactions')
+        : await db.rawQuery(
+            'SELECT SUM(amount) as total FROM transactions WHERE wallet_id = ?',
+            [walletId],
+          );
+    final txSum = (result.isNotEmpty && result.first['total'] != null)
+        ? (result.first['total'] as num).toDouble()
+        : 0.0;
+    return starting + txSum;
+  }
+
+  // ---------- BUDGETS ----------
+  Future<int> upsertBudget(
+    String category,
+    double limit,
+    String month, {
+    required int walletId,
+  }) async {
+    final db = await database;
+    final existing = await db.query('budgets',
+        where: 'category = ? AND month = ? AND wallet_id = ?',
+        whereArgs: [category, month, walletId]);
+    if (existing.isEmpty) {
+      return await db.insert('budgets', {
+        'category': category,
+        'monthlyLimit': limit,
+        'month': month,
+        'wallet_id': walletId,
+      });
+    } else {
+      return await db.update('budgets', {'monthlyLimit': limit},
+          where: 'id = ?', whereArgs: [existing.first['id']]);
+    }
+  }
+
+  /// Budgets for a month. Pass [walletId] to scope to one wallet,
+  /// or null for ALL wallets (used by the health score).
+  Future<List<Map<String, dynamic>>> getBudgets(
+    String month, {
+    int? walletId,
+  }) async {
+    final db = await database;
+    if (walletId == null) {
+      return await db.query('budgets', where: 'month = ?', whereArgs: [month]);
+    }
+    return await db.query('budgets',
+        where: 'month = ? AND wallet_id = ?', whereArgs: [month, walletId]);
+  }
+
+  Future<int> deleteBudget(int id) async {
+    final db = await database;
+    return await db.delete('budgets', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // ---------- GOALS ----------
+  Future<int> insertGoal(Map<String, dynamic> goal) async {
+    final db = await database;
+    return await db.insert('goals', goal);
+  }
+
+  Future<List<Map<String, dynamic>>> getGoals() async {
+    final db = await database;
+    return await db.query('goals', orderBy: 'id DESC');
+  }
+
+  Future<int> updateGoal(int id, Map<String, dynamic> goal) async {
+    final db = await database;
+    return await db.update('goals', goal, where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<int> deleteGoal(int id) async {
+    final db = await database;
+    return await db.delete('goals', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // ---------- LOANS & BNPL ----------
+  Future<int> insertLoan(Loan loan) async {
+    final db = await database;
+    final map = loan.toMap()..remove('id');
+    return await db.insert('loans', {
+      ...map,
+      'createdAt': DateTime.now().toIso8601String(),
+    });
+  }
+
+  Future<void> updateLoan(Loan loan) async {
+    if (loan.id == null) return;
+    final db = await database;
+    final map = loan.toMap()..remove('id');
+    await db.update('loans', map, where: 'id = ?', whereArgs: [loan.id]);
+  }
+
+  Future<void> deleteLoan(int id) async {
+    final db = await database;
+    await db.delete('loans', where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// Unfinished plans first (soonest due date first), finished ones last.
+  Future<List<Loan>> getLoans() async {
+    final db = await database;
+    final rows = await db.query('loans');
+    final loans = rows.map(Loan.fromMap).toList();
+    loans.sort((a, b) {
+      if (a.isCompleted != b.isCompleted) return a.isCompleted ? 1 : -1;
+      final ad = a.nextDueDate, bd = b.nextDueDate;
+      if (ad == null || bd == null) return (a.id ?? 0).compareTo(b.id ?? 0);
+      return ad.compareTo(bd);
+    });
+    return loans;
+  }
+
+  /// Marks one instalment as paid and moves the due date on. With
+  /// [recordExpense], also logs the payment as an expense in [walletId]
+  /// (BNPL plans use the BNPL category; other financing uses Bills).
+  /// Returns the updated plan.
+  Future<Loan?> payLoanInstallment(
+    int id, {
+    bool recordExpense = true,
+    int? walletId,
+  }) async {
+    final db = await database;
+    return db.transaction((txn) async {
+      final rows = await txn.query('loans', where: 'id = ?', whereArgs: [id]);
+      if (rows.isEmpty) return null;
+      final loan = Loan.fromMap(rows.first);
+      if (loan.isCompleted) return loan;
+
+      final updated = loan.afterPayment();
+      final map = updated.toMap()..remove('id');
+      await txn.update('loans', map, where: 'id = ?', whereArgs: [id]);
+
+      if (recordExpense && loan.installmentAmount > 0) {
+        await txn.insert('transactions', {
+          'title': '${loan.provider}: ${loan.name}',
+          'category': loan.isBnpl ? 'BNPL' : 'Bills',
+          'amount': -loan.installmentAmount,
+          'date': DateTime.now().toIso8601String(),
+          'isScanned': 0,
+          'note':
+              'Instalment ${updated.paidInstallments} of ${loan.totalInstallments}',
+          'account': 'Default',
+          'wallet_id': walletId ?? loan.walletId,
+        });
+      }
+      return updated;
+    });
+  }
+
+  // ---------- PROFILE ----------
+  Future<Map<String, dynamic>?> getProfile() async {
+    final db = await database;
+    final rows = await db.query('user_profile', limit: 1);
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<void> saveProfile(Map<String, dynamic> profile) async {
+    final db = await database;
+    final existing = await db.query('user_profile', limit: 1);
+    if (existing.isEmpty) {
+      await db.insert('user_profile', {'id': 1, ...profile});
+    } else {
+      await db.update('user_profile', profile, where: 'id = ?', whereArgs: [1]);
+    }
+  }
+
+  // ---------- USERS (always in the shared database) ----------
+  Future<int> insertUser(Map<String, dynamic> user) async {
+    final db = await _auth;
+    return await db.insert('users', user);
+  }
+
+  Future<Map<String, dynamic>?> getUserByUsername(String username) async {
+    final db = await _auth;
+    final rows = await db.query('users',
+        where: 'username = ?', whereArgs: [username], limit: 1);
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<bool> usernameExists(String username) async {
+    final db = await _auth;
+    final rows = await db.query('users',
+        where: 'username = ?', whereArgs: [username], limit: 1);
+    return rows.isNotEmpty;
+  }
+
+  // ---------- WIPE ----------
+  Future<void> deleteAllData() async {
+    final db = await database;
+    // Only this account's receipts: the receipts folder is shared on-device.
+    final receipts = await db.query('transactions',
+        columns: ['receiptPath'], where: 'receiptPath IS NOT NULL');
+    for (final r in receipts) {
+      await ReceiptStorage.delete(r['receiptPath'] as String?);
+    }
+    await db.delete('transactions');
+    await db.delete('budgets');
+    await db.delete('goals');
+    await db.delete('loans');
+  }
+}

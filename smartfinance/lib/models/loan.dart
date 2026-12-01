@@ -1,0 +1,262 @@
+// Loans & BNPL tracker: plain-Dart model and rules (no Flutter, no database),
+// so it is easy to test.
+
+/// Where a plan comes from. [bnpl] providers also feed the "too many BNPL
+/// plans" warning.
+class LoanProvider {
+  final String name;
+  final bool bnpl;
+  final int defaultInstallments;
+  const LoanProvider(this.name, this.bnpl, this.defaultInstallments);
+}
+
+const List<LoanProvider> loanProviders = [
+  LoanProvider('Atome', true, 3),
+  LoanProvider('SPayLater', true, 3),
+  LoanProvider('Grab PayLater', true, 3),
+  LoanProvider('Bank financing', false, 12),
+  LoanProvider('Other', false, 6),
+];
+
+bool isBnplProvider(String provider) =>
+    loanProviders.any((p) => p.name == provider && p.bnpl);
+
+enum LoanStatus { overdue, dueSoon, upcoming, completed }
+
+/// A payment plan paid back in equal monthly instalments.
+class Loan {
+  final int? id;
+  final String name; // what it was for, e.g. "Phone case"
+  final String provider; // one of [loanProviders], or custom text
+  final double installmentAmount;
+  final int totalInstallments;
+  final int paidInstallments;
+
+  /// The next instalment's due date (date only). null once fully paid.
+  final DateTime? nextDueDate;
+
+  /// Day of the month instalments fall on (1-31). Short months use their last day.
+  final int dueDay;
+
+  /// Reminder this many days before the due date (0 = on the day).
+  final int reminderDays;
+
+  /// Wallet used when a payment is recorded as an expense. null = active wallet.
+  final int? walletId;
+  final String note;
+
+  const Loan({
+    this.id,
+    required this.name,
+    required this.provider,
+    required this.installmentAmount,
+    required this.totalInstallments,
+    this.paidInstallments = 0,
+    required this.nextDueDate,
+    required this.dueDay,
+    this.reminderDays = 1,
+    this.walletId,
+    this.note = '',
+  });
+
+  bool get isBnpl => isBnplProvider(provider);
+  bool get isCompleted => paidInstallments >= totalInstallments;
+  int get remainingInstallments =>
+      (totalInstallments - paidInstallments).clamp(0, totalInstallments);
+  double get totalAmount => installmentAmount * totalInstallments;
+  double get remainingAmount => installmentAmount * remainingInstallments;
+  double get progress =>
+      totalInstallments == 0 ? 1 : paidInstallments / totalInstallments;
+
+  static DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  /// Whole days from [now] until the next due date (negative = overdue).
+  int? daysUntilDue(DateTime now) {
+    final due = nextDueDate;
+    if (due == null) return null;
+    return dateOnly(due).difference(dateOnly(now)).inDays;
+  }
+
+  LoanStatus status(DateTime now) {
+    if (isCompleted) return LoanStatus.completed;
+    final days = daysUntilDue(now);
+    if (days == null) return LoanStatus.completed;
+    if (days < 0) return LoanStatus.overdue;
+    if (days <= 3) return LoanStatus.dueSoon;
+    return LoanStatus.upcoming;
+  }
+
+  /// The same [dueDay] one month after [current]. 31 Jan -> 28/29 Feb -> 31 Mar.
+  static DateTime nextMonthlyDue(DateTime current, int dueDay) {
+    final y = current.year + (current.month == 12 ? 1 : 0);
+    final m = current.month == 12 ? 1 : current.month + 1;
+    final lastDay = DateTime(y, m + 1, 0).day;
+    return DateTime(y, m, dueDay > lastDay ? lastDay : dueDay);
+  }
+
+  /// First due date on or after [from] for an instalment day, used when a new
+  /// plan is created.
+  static DateTime firstDue(DateTime from, int dueDay) {
+    final today = dateOnly(from);
+    final lastThis = DateTime(today.year, today.month + 1, 0).day;
+    final thisMonth = DateTime(today.year, today.month,
+        dueDay > lastThis ? lastThis : dueDay);
+    if (!thisMonth.isBefore(today)) return thisMonth;
+    return nextMonthlyDue(thisMonth, dueDay);
+  }
+
+  Loan copyWith({
+    String? name,
+    String? provider,
+    double? installmentAmount,
+    int? totalInstallments,
+    int? paidInstallments,
+    DateTime? Function()? nextDueDate,
+    int? dueDay,
+    int? reminderDays,
+    int? Function()? walletId,
+    String? note,
+  }) {
+    return Loan(
+      id: id,
+      name: name ?? this.name,
+      provider: provider ?? this.provider,
+      installmentAmount: installmentAmount ?? this.installmentAmount,
+      totalInstallments: totalInstallments ?? this.totalInstallments,
+      paidInstallments: paidInstallments ?? this.paidInstallments,
+      nextDueDate: nextDueDate != null ? nextDueDate() : this.nextDueDate,
+      dueDay: dueDay ?? this.dueDay,
+      reminderDays: reminderDays ?? this.reminderDays,
+      walletId: walletId != null ? walletId() : this.walletId,
+      note: note ?? this.note,
+    );
+  }
+
+  /// The plan after one more instalment is paid.
+  Loan afterPayment() {
+    final paid = paidInstallments + 1;
+    final done = paid >= totalInstallments;
+    return copyWith(
+      paidInstallments: paid,
+      nextDueDate: () => done || nextDueDate == null
+          ? null
+          : nextMonthlyDue(nextDueDate!, dueDay),
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+        if (id != null) 'id': id,
+        'name': name,
+        'provider': provider,
+        'installmentAmount': installmentAmount,
+        'totalInstallments': totalInstallments,
+        'paidInstallments': paidInstallments,
+        'nextDueDate': nextDueDate == null ? null : _fmt(nextDueDate!),
+        'dueDay': dueDay,
+        'reminderDays': reminderDays,
+        'wallet_id': walletId,
+        'note': note,
+      };
+
+  factory Loan.fromMap(Map<String, dynamic> m) {
+    final due = m['nextDueDate'] as String?;
+    return Loan(
+      id: m['id'] as int?,
+      name: (m['name'] as String?) ?? '',
+      provider: (m['provider'] as String?) ?? 'Other',
+      installmentAmount: (m['installmentAmount'] as num?)?.toDouble() ?? 0,
+      totalInstallments: (m['totalInstallments'] as num?)?.toInt() ?? 0,
+      paidInstallments: (m['paidInstallments'] as num?)?.toInt() ?? 0,
+      nextDueDate: due == null ? null : DateTime.tryParse(due),
+      dueDay: (m['dueDay'] as num?)?.toInt() ?? 1,
+      reminderDays: (m['reminderDays'] as num?)?.toInt() ?? 1,
+      walletId: (m['wallet_id'] as num?)?.toInt(),
+      note: (m['note'] as String?) ?? '',
+    );
+  }
+
+  static String _fmt(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+}
+
+enum WarningLevel { info, watch, high }
+
+class LoanWarning {
+  final WarningLevel level;
+  final String message;
+  const LoanWarning(this.level, this.message);
+}
+
+/// Totals and plain-language warnings across all plans.
+class LoanOverview {
+  final List<Loan> active;
+  final double monthlyCommitment;
+  final double totalRemaining;
+  final int overdueCount;
+  final int activeBnplCount;
+
+  const LoanOverview._(this.active, this.monthlyCommitment, this.totalRemaining,
+      this.overdueCount, this.activeBnplCount);
+
+  factory LoanOverview.of(List<Loan> loans, DateTime now) {
+    final active = loans.where((l) => !l.isCompleted).toList();
+    return LoanOverview._(
+      active,
+      active.fold(0.0, (s, l) => s + l.installmentAmount),
+      active.fold(0.0, (s, l) => s + l.remainingAmount),
+      active.where((l) => l.status(now) == LoanStatus.overdue).length,
+      active.where((l) => l.isBnpl).length,
+    );
+  }
+
+  /// Share of [monthlyIncome] that goes to instalments, or null without income.
+  double? commitmentRatio(double monthlyIncome) =>
+      monthlyIncome > 0 ? monthlyCommitment / monthlyIncome : null;
+
+  /// General guidance only, not financial advice. Most serious first.
+  List<LoanWarning> warnings(double monthlyIncome) {
+    final out = <LoanWarning>[];
+    if (active.isEmpty) return out;
+
+    if (overdueCount > 0) {
+      out.add(LoanWarning(
+        WarningLevel.high,
+        overdueCount == 1
+            ? '1 payment is overdue. Late fees add up, so pay it first.'
+            : '$overdueCount payments are overdue. Late fees add up, so pay them first.',
+      ));
+    }
+
+    final ratio = commitmentRatio(monthlyIncome);
+    if (ratio == null) {
+      out.add(const LoanWarning(
+        WarningLevel.info,
+        'Add your monthly income in Profile to see how big your instalments are compared to it.',
+      ));
+    } else {
+      final pct = (ratio * 100).round();
+      if (ratio > 0.35) {
+        out.add(LoanWarning(
+          WarningLevel.high,
+          'Instalments take $pct% of your monthly income. That is high; '
+          'many advisers suggest staying under 30%.',
+        ));
+      } else if (ratio >= 0.20) {
+        out.add(LoanWarning(
+          WarningLevel.watch,
+          'Instalments take $pct% of your monthly income. Be careful about '
+          'adding new plans.',
+        ));
+      }
+    }
+
+    if (activeBnplCount >= 3) {
+      out.add(LoanWarning(
+        WarningLevel.watch,
+        'You have $activeBnplCount BNPL plans running at once. It is easy to '
+        'lose track; try finishing one before starting another.',
+      ));
+    }
+    return out;
+  }
+}

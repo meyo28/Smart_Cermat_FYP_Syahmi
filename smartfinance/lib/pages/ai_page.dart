@@ -1,0 +1,251 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../models/database_helper.dart';
+import '../models/wallet_state.dart';
+import '../services/gemini_service.dart';
+
+class AIPage extends StatefulWidget {
+  const AIPage({super.key});
+  @override
+  State<AIPage> createState() => _AIPageState();
+}
+
+class _AIPageState extends State<AIPage> {
+  final TextEditingController _controller = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+
+  List<Map<String, dynamic>> _messages = [
+    {
+      'role': 'ai',
+      'text': 'Hi! Ask me about your spending in English or Bahasa Malaysia.',
+      'dataUsed': null,
+      'limitations': null
+    }
+  ];
+  bool _isLoading = false;
+  late final bool _configured = GeminiService().isConfigured;
+
+  void _sendMessage([String? preset]) async {
+    final query = (preset ?? _controller.text).trim();
+    if (query.isEmpty) return;
+
+    setState(() {
+      _messages.add({'role': 'user', 'text': query});
+      _isLoading = true;
+    });
+    _controller.clear();
+    _scrollToBottom();
+
+    final ws = context.read<WalletState>();
+    final txs =
+        await DatabaseHelper().getTransactions(walletId: ws.activeWalletId);
+    final walletLabel = ws.activeWalletName;
+    final scopedQuery = ws.isAllSelected
+        ? query
+        : '$query\n\n(Context: this is the "$walletLabel" wallet only.)';
+    final response = await GeminiService().chatWithData(scopedQuery, txs);
+
+    setState(() {
+      _isLoading = false;
+      if (response != null) {
+        _messages.add({
+          'role': 'ai',
+          'text': response['answer'],
+          'dataUsed': response['dataUsed'],
+          'limitations': response['limitations'],
+        });
+      } else {
+        _messages.add({
+          'role': 'ai',
+          'text': _configured
+              ? 'Sorry, I could not process that. Please check your connection.'
+              : 'Gemini API key not configured. Run with --dart-define=GEMINI_API_KEY=...',
+        });
+      }
+    });
+    _scrollToBottom();
+  }
+
+  void _scrollToBottom() {
+    Future.delayed(const Duration(milliseconds: 100), () {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  void _showReasoning(Map<String, dynamic> msg) {
+    final dataUsed = List<String>.from(msg['dataUsed'] ?? []);
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Why did the AI say this?',
+            style: TextStyle(fontSize: 18)),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Data used:',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              if (dataUsed.isEmpty)
+                const Text('(no specific facts cited)')
+              else
+                ...dataUsed.map((d) => Text('• $d')),
+              const SizedBox(height: 12),
+              const Text('Limitations:',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              Text(msg['limitations'] ?? 'Unknown.'),
+              const SizedBox(height: 12),
+              const Text(
+                  'This is educational guidance, not licensed financial advice.',
+                  style: TextStyle(fontSize: 11, fontStyle: FontStyle.italic)),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Close'))
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ws = context.watch<WalletState>();
+    return Scaffold(
+      appBar: AppBar(
+          title: Text('AI · ${ws.activeWalletName}',
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+          backgroundColor: Colors.transparent,
+          elevation: 0),
+      body: Column(
+        children: [
+          if (!_configured)
+            Container(
+              width: double.infinity,
+              color: Colors.orange.shade100,
+              padding: const EdgeInsets.all(10),
+              child: const Text(
+                  '⚠️ GEMINI_API_KEY not set. AI features will fail. '
+                  'Run with --dart-define=GEMINI_API_KEY=...',
+                  style: TextStyle(fontSize: 12)),
+            ),
+          Expanded(
+            child: ListView.builder(
+              controller: _scrollController,
+              padding: const EdgeInsets.all(20),
+              itemCount: _messages.length,
+              itemBuilder: (context, index) {
+                final msg = _messages[index];
+                return _buildChatBubble(msg, msg['role'] == 'user');
+              },
+            ),
+          ),
+          if (_isLoading)
+            const Padding(
+                padding: EdgeInsets.all(10),
+                child: CircularProgressIndicator()),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            child: Row(children: [
+              _buildPromptChip('How much on food?'),
+              _buildPromptChip('Berapa saya belanja bulan ini?'),
+              _buildPromptChip('Analyze my spending'),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _controller,
+                    decoration: InputDecoration(
+                      hintText: 'Ask anything...',
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(30),
+                          borderSide: BorderSide.none),
+                      contentPadding:
+                          const EdgeInsets.symmetric(horizontal: 20),
+                    ),
+                    onSubmitted: (_) => _sendMessage(),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                CircleAvatar(
+                  backgroundColor: const Color(0xFF00796B),
+                  child: IconButton(
+                      icon: const Icon(Icons.send,
+                          color: Colors.white, size: 20),
+                      onPressed: _sendMessage),
+                )
+              ],
+            ),
+          )
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChatBubble(Map<String, dynamic> msg, bool isUser) {
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Column(
+        crossAxisAlignment:
+            isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        children: [
+          Container(
+            margin: const EdgeInsets.only(bottom: 5),
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(
+              color: isUser ? const Color(0xFF00796B) : Colors.white,
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Text(msg['text'],
+                style: TextStyle(
+                    color: isUser ? Colors.white : Colors.black87)),
+          ),
+          if (!isUser && msg['dataUsed'] != null)
+            TextButton.icon(
+              onPressed: () => _showReasoning(msg),
+              icon: const Icon(Icons.info_outline, size: 16),
+              label: const Text('Why did the AI say this?',
+                  style: TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.bold)),
+            ),
+          const SizedBox(height: 10),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPromptChip(String text) {
+    return GestureDetector(
+      onTap: () => _sendMessage(text),
+      child: Container(
+        margin: const EdgeInsets.only(right: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+        decoration: BoxDecoration(
+          border: Border.all(color: const Color(0xFF00796B)),
+          borderRadius: BorderRadius.circular(20),
+          color: const Color(0xFFE0F2F1),
+        ),
+        child: Text(text,
+            style: const TextStyle(
+                color: Color(0xFF00796B), fontWeight: FontWeight.w500)),
+      ),
+    );
+  }
+}
