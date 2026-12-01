@@ -129,7 +129,7 @@ class _MainShellState extends State<MainShell> {
 
   static const _tabs = [
     BarItem(Icons.home_rounded, 'Home'),
-    BarItem(Icons.account_balance_wallet_rounded, 'Wallet'),
+    BarItem(Icons.account_balance_wallet_rounded, 'Transactions'),
     BarItem(Icons.bar_chart_rounded, 'Reports'),
     BarItem(Icons.smart_toy_rounded, 'AI'),
     BarItem(Icons.more_horiz_rounded, 'More'),

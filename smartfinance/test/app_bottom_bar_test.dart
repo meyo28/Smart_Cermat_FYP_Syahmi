@@ -5,7 +5,7 @@ import 'package:smartfinance/widgets/app_bottom_bar.dart';
 
 const _tabs = [
   BarItem(Icons.home_rounded, 'Home'),
-  BarItem(Icons.account_balance_wallet_rounded, 'Wallet'),
+  BarItem(Icons.account_balance_wallet_rounded, 'Transactions'),
   BarItem(Icons.bar_chart_rounded, 'Reports'),
   BarItem(Icons.smart_toy_rounded, 'AI'),
   BarItem(Icons.more_horiz_rounded, 'More'),
@@ -42,7 +42,7 @@ void main() {
     final taps = <int>[];
     await tester.pumpWidget(_app(onTap: taps.add, onAdd: () {}));
 
-    await tester.tap(find.text('Wallet'));
+    await tester.tap(find.text('Transactions'));
     await tester.tap(find.text('Reports'));
     await tester.tap(find.text('AI'));
     await tester.tap(find.text('More'));
