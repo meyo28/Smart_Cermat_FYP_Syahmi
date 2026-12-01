@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 import 'package:smartfinance/models/loan.dart';
 import 'package:smartfinance/services/loan_reminders.dart';
 
@@ -22,6 +24,15 @@ Loan _loan({
     );
 
 void main() {
+  test('Malaysia time zone is found and is UTC+8', () {
+    // This failed on a real phone: "Asia/Kuala_Lumpur" is not in the data.
+    tzdata.initializeTimeZones();
+    final loc = LoanReminders.malaysiaLocation();
+    final nineAm = tz.TZDateTime(loc, 2026, 12, 15, 9);
+    expect(nineAm.timeZoneOffset, const Duration(hours: 8));
+    expect(nineAm.toUtc(), DateTime.utc(2026, 12, 15, 1));
+  });
+
   final now = DateTime(2026, 12, 10, 12, 0);
 
   test('early reminder and due-day reminder, both at 9 AM', () {

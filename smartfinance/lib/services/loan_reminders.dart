@@ -65,11 +65,26 @@ class LoanReminders {
   static bool get _supported =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
+  /// Malaysia time (UTC+8, no daylight saving). The bundled time zone data
+  /// only lists the main zone names, and "Asia/Kuala_Lumpur" is just an alias
+  /// of "Asia/Singapore" there, so fall back to it (identical clock).
+  /// Needs `initializeTimeZones()` to have run.
+  @visibleForTesting
+  static tz.Location malaysiaLocation() {
+    for (final name in const ['Asia/Kuala_Lumpur', 'Asia/Singapore']) {
+      try {
+        return tz.getLocation(name);
+      } catch (_) {
+        // Not in this copy of the data; try the next name.
+      }
+    }
+    throw StateError('No UTC+8 time zone available for loan reminders');
+  }
+
   static Future<void> _init() async {
     if (_ready) return;
     tzdata.initializeTimeZones();
-    // This app is for Malaysia (UTC+8, no daylight saving).
-    tz.setLocalLocation(tz.getLocation('Asia/Kuala_Lumpur'));
+    tz.setLocalLocation(malaysiaLocation());
     await _plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
