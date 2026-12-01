@@ -95,7 +95,11 @@ class HomePageState extends State<HomePage> {
     }
   }
 
-  Future<void> reload() => _loadData();
+  Future<void> reload({bool showSpinner = true}) =>
+      _loadData(showSpinner: showSpinner);
+
+  /// Opens the Quick actions sheet (the centre + in the bottom bar calls this).
+  Future<void> openQuickActions() => _openQuickActions();
 
   Future<void> _loadData({bool showSpinner = true}) async {
     if (showSpinner) setState(() => _isLoading = true);
@@ -324,7 +328,7 @@ class HomePageState extends State<HomePage> {
                 onRefresh: _loadData,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                   children: [
                     // ---- HEADER ----
                     Padding(
@@ -557,12 +561,6 @@ class HomePageState extends State<HomePage> {
                   ],
                 ),
               ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _openQuickActions,
-        backgroundColor: const Color(0xFF161618),
-        shape: const CircleBorder(),
-        child: const Icon(Icons.add, color: Colors.white),
       ),
     );
   }

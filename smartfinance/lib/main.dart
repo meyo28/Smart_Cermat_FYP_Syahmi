@@ -14,6 +14,7 @@ import 'pages/ai_page.dart';
 import 'pages/more_page.dart';
 import 'pages/login_page.dart';
 import 'pages/wallet_editor_page.dart';
+import 'widgets/app_bottom_bar.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -120,8 +121,35 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _index = 0;
   final GlobalKey<HomePageState> _homeKey = GlobalKey<HomePageState>();
+  final GlobalKey<WalletPageState> _walletKey = GlobalKey<WalletPageState>();
   final GlobalKey<InsightsPageState> _reportsKey =
       GlobalKey<InsightsPageState>();
+
+  static const _tabs = [
+    BarItem(Icons.home_rounded, 'Home'),
+    BarItem(Icons.account_balance_wallet_rounded, 'Wallet'),
+    BarItem(Icons.bar_chart_rounded, 'Reports'),
+    BarItem(Icons.smart_toy_rounded, 'AI'),
+    BarItem(Icons.more_horiz_rounded, 'More'),
+  ];
+
+  /// Switch tab, and refresh the pages that show transactions so they never
+  /// show old data (a transaction may have been added from another tab).
+  void _selectTab(int i) {
+    setState(() => _index = i);
+    if (i == 0) _homeKey.currentState?.reload(showSpinner: false);
+    if (i == 1) _walletKey.currentState?.reload();
+    if (i == 2) _reportsKey.currentState?.reload();
+  }
+
+  /// The centre +: go to Home and open Quick actions, so whatever gets added
+  /// shows up there straight away.
+  void _onAdd() {
+    setState(() => _index = 0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _homeKey.currentState?.openQuickActions();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -134,11 +162,11 @@ class _MainShellState extends State<MainShell> {
     final pages = [
       HomePage(
         key: _homeKey,
-        onOpenAI: () => setState(() => _index = 3),
-        onOpenProfile: () => setState(() => _index = 4),
-        onSeeAll: () => setState(() => _index = 1),
+        onOpenAI: () => _selectTab(3),
+        onOpenProfile: () => _selectTab(4),
+        onSeeAll: () => _selectTab(1),
       ),
-      const WalletPage(),
+      WalletPage(key: _walletKey),
       InsightsPage(key: _reportsKey),
       const AIPage(),
       const MorePage(),
@@ -146,24 +174,13 @@ class _MainShellState extends State<MainShell> {
 
     return Scaffold(
       body: IndexedStack(index: _index, children: pages),
-      bottomNavigationBar: BottomNavigationBar(
-        type: BottomNavigationBarType.fixed,
+      bottomNavigationBar: AppBottomBar(
+        items: _tabs,
+        leftCount: 2, // Home, Wallet | + | Reports, AI, More
         currentIndex: _index,
-        onTap: (i) {
-          setState(() => _index = i);
-          if (i == 2) _reportsKey.currentState?.reload();
-        },
-        selectedItemColor: const Color(0xFF00796B),
-        unselectedItemColor: Colors.grey,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-          BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet), label: 'Wallet'),
-          BottomNavigationBarItem(icon: Icon(Icons.bar_chart), label: 'Reports'),
-          BottomNavigationBarItem(icon: Icon(Icons.smart_toy), label: 'AI'),
-          BottomNavigationBarItem(icon: Icon(Icons.more_horiz), label: 'More'),
-        ],
+        onTap: _selectTab,
+        onAdd: _onAdd,
       ),
-      floatingActionButton: null,
     );
   }
 }

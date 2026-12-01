@@ -170,10 +170,10 @@ String _fmtDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
 class WalletPage extends StatefulWidget {
   const WalletPage({super.key});
   @override
-  State<WalletPage> createState() => _WalletPageState();
+  State<WalletPage> createState() => WalletPageState();
 }
 
-class _WalletPageState extends State<WalletPage> {
+class WalletPageState extends State<WalletPage> {
   List<Map<String, dynamic>> _transactions = [];
   bool _isLoading = true;
   int? _lastWalletId;
@@ -203,6 +203,9 @@ class _WalletPageState extends State<WalletPage> {
       WidgetsBinding.instance.addPostFrameCallback((_) => _loadData());
     }
   }
+
+  /// Re-reads the transactions (called when this tab is selected).
+  Future<void> reload() => _loadData();
 
   Future<void> _loadData() async {
     final walletId = context.read<WalletState>().activeWalletId;
