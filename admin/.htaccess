@@ -1,0 +1,17 @@
+# SmartCermat admin: Apache settings (needs AllowOverride, which XAMPP allows).
+
+Options -Indexes
+DirectoryIndex index.php
+
+# Never serve source folders, config or SQL over the web.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(inc|config|sql|bin)(/|$) - [F,L]
+</IfModule>
+
+# Browsers must not guess file types.
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "same-origin"
+</IfModule>
