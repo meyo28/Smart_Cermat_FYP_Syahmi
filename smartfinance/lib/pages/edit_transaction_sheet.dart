@@ -22,7 +22,7 @@ class EditTransactionSheet extends StatelessWidget {
               child: const Text('Cancel')),
           TextButton(
               onPressed: () => Navigator.pop(dialogCtx, true),
-              child: const Text('Delete',
+              child: Text('Delete',
                   style: TextStyle(color: AppColors.danger))),
         ],
       ),
@@ -61,7 +61,7 @@ class EditTransactionSheet extends StatelessWidget {
                 ),
                 IconButton(
                   tooltip: 'Delete transaction',
-                  icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+                  icon: Icon(Icons.delete_outline, color: AppColors.danger),
                   onPressed: () => _delete(context),
                 ),
               ],
@@ -91,8 +91,8 @@ class EditTransactionSheet extends StatelessWidget {
               width: double.infinity,
               child: TextButton.icon(
                 onPressed: () => _delete(context),
-                icon: const Icon(Icons.delete_forever, color: AppColors.danger),
-                label: const Text('Delete this transaction',
+                icon: Icon(Icons.delete_forever, color: AppColors.danger),
+                label: Text('Delete this transaction',
                     style: TextStyle(color: AppColors.danger)),
               ),
             ),

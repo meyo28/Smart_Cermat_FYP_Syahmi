@@ -8,7 +8,7 @@ import 'loan_calculator_page.dart';
 import 'loan_editor_sheet.dart';
 import '../theme/app_theme.dart';
 
-const _brand = AppColors.accent;
+Color get _brand => AppColors.accent;
 const _months = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
@@ -66,7 +66,7 @@ class _LoansPageState extends State<LoansPage> {
               child: const Text('Cancel')),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Delete', style: TextStyle(color: AppColors.danger))),
+              child: Text('Delete', style: TextStyle(color: AppColors.danger))),
         ],
       ),
     );
@@ -351,7 +351,7 @@ class _LoansPageState extends State<LoansPage> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(l.provider,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: _brand)),

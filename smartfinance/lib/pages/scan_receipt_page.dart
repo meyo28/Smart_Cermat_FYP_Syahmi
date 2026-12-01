@@ -10,7 +10,7 @@ import '../widgets/receipt_view.dart';
 import '../widgets/transaction_form.dart';
 import '../theme/app_theme.dart';
 
-const _brand = AppColors.accent;
+Color get _brand => AppColors.accent;
 
 enum _ScanStatus { idle, scanning, success, failed }
 
@@ -189,7 +189,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
               CircleAvatar(
                 radius: 30,
                 backgroundColor: _brand.withValues(alpha: 0.12),
-                child: const Icon(Icons.document_scanner_outlined,
+                child: Icon(Icons.document_scanner_outlined,
                     color: _brand, size: 30),
               ),
               const SizedBox(height: 12),
@@ -259,7 +259,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
             label: Text(label),
             style: OutlinedButton.styleFrom(
                 foregroundColor: _brand,
-                side: const BorderSide(color: _brand),
+                side: BorderSide(color: _brand),
                 shape: shape,
                 padding: pad),
           );

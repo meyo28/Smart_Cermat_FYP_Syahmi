@@ -71,10 +71,10 @@ class _LoginPageState extends State<LoginPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(Icons.account_balance_wallet,
+                Icon(Icons.account_balance_wallet,
                     size: 64, color: AppColors.accent),
                 const SizedBox(height: 12),
-                const Text('SmartCermat',
+                Text('SmartCermat',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                         fontSize: 32,
@@ -91,7 +91,7 @@ class _LoginPageState extends State<LoginPage> {
                 TextField(
                   controller: _usernameCtrl,
                   textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Username',
                     prefixIcon: Icon(Icons.person_outline),
                     border: OutlineInputBorder(),
@@ -128,7 +128,7 @@ class _LoginPageState extends State<LoginPage> {
                     obscureText: _obscure,
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => _submit(),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Confirm password',
                       prefixIcon: Icon(Icons.lock_outline),
                       border: OutlineInputBorder(),
@@ -149,12 +149,12 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.error_outline,
+                        Icon(Icons.error_outline,
                             color: AppColors.danger, size: 18),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(_error!,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   color: AppColors.danger, fontSize: 13)),
                         ),
                       ],
@@ -174,7 +174,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     onPressed: _loading ? null : _submit,
                     child: _loading
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 22,
                             height: 22,
                             child: CircularProgressIndicator(
@@ -182,7 +182,7 @@ class _LoginPageState extends State<LoginPage> {
                           )
                         : Text(
                             _isSignUp ? 'Create Account' : 'Log In',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 color: AppColors.onAccent,
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold),
@@ -203,7 +203,7 @@ class _LoginPageState extends State<LoginPage> {
                     _isSignUp
                         ? 'Already have an account? Log in'
                         : "Don't have an account? Sign up",
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: AppColors.accent,
                         fontWeight: FontWeight.w600),
                   ),

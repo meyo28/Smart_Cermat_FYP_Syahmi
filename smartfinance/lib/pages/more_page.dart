@@ -8,6 +8,7 @@ import '../models/wallet_state.dart';
 import '../services/auth_service.dart';
 import '../services/loan_reminders.dart';
 import '../widgets/profile_avatar.dart';
+import 'appearance_sheet.dart';
 import 'profile_page.dart';
 import 'budget_page.dart';
 import 'goal_page.dart';
@@ -81,7 +82,7 @@ class MorePageState extends State<MorePage> {
               final label = _monthLabel(m);
               final isCurrent = m.year == now.year && m.month == now.month;
               return ListTile(
-                leading: const Icon(Icons.calendar_month,
+                leading: Icon(Icons.calendar_month,
                     color: AppColors.accent),
                 title: Text(label,
                     style: const TextStyle(fontWeight: FontWeight.w500)),
@@ -92,7 +93,7 @@ class MorePageState extends State<MorePage> {
                         decoration: BoxDecoration(
                             color: AppColors.accentSoft,
                             borderRadius: BorderRadius.circular(6)),
-                        child: const Text('CURRENT',
+                        child: Text('CURRENT',
                             style: TextStyle(
                                 fontSize: 9,
                                 color: AppColors.accent,
@@ -257,7 +258,7 @@ class MorePageState extends State<MorePage> {
               child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx, true),
-            child: const Text('Log Out', style: TextStyle(color: AppColors.danger)),
+            child: Text('Log Out', style: TextStyle(color: AppColors.danger)),
           ),
         ],
       ),
@@ -327,6 +328,13 @@ class MorePageState extends State<MorePage> {
             ],
           ),
           const SizedBox(height: 20),
+
+          _buildMenuTile(
+            Icons.palette_outlined,
+            'Appearance',
+            'Theme and accent colour',
+            onTap: () => showAppearanceSheet(context),
+          ),
 
           // ---- NEW: My Wallets ----
           _buildMenuTile(
@@ -413,7 +421,7 @@ class MorePageState extends State<MorePage> {
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
         subtitle: Text(subtitle,
             style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
-        trailing: const Icon(Icons.chevron_right, color: AppColors.textMuted),
+        trailing: Icon(Icons.chevron_right, color: AppColors.textMuted),
         onTap: onTap,
       ),
     );

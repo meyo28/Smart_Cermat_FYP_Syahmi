@@ -292,7 +292,7 @@ class HomePageState extends State<HomePage> {
             Container(
               width: 40,
               height: 40,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                   color: AppColors.accentSoft, shape: BoxShape.circle),
               child: Icon(icon, size: 20, color: AppColors.accent),
             ),
@@ -670,7 +670,7 @@ class HomePageState extends State<HomePage> {
                           decoration: BoxDecoration(
                               color: AppColors.success,
                               borderRadius: BorderRadius.circular(5)),
-                          child: const Text('AI SCAN',
+                          child: Text('AI SCAN',
                               style: TextStyle(
                                   color: AppColors.onAccent,
                                   fontSize: 8,

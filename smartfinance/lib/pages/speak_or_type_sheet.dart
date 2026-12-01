@@ -9,7 +9,7 @@ import '../services/quick_entry.dart';
 import '../widgets/transaction_form.dart';
 import '../theme/app_theme.dart';
 
-const _brand = AppColors.accent;
+Color get _brand => AppColors.accent;
 
 enum _QuickStatus { idle, listening, parsing, filledByAi, filledOffline, failed }
 
@@ -279,7 +279,7 @@ class _SpeakOrTypeSheetState extends State<SpeakOrTypeSheet> {
         children: [
           Row(
             children: [
-              const Icon(Icons.auto_awesome, color: _brand, size: 18),
+              Icon(Icons.auto_awesome, color: _brand, size: 18),
               const SizedBox(width: 6),
               const Text('Speak or Type',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
@@ -411,12 +411,12 @@ class _SpeakOrTypeSheetState extends State<SpeakOrTypeSheet> {
           width: 46,
           height: 46,
           child: parsing
-              ? const Padding(
+              ? Padding(
                   padding: EdgeInsets.all(13),
                   child: CircularProgressIndicator(
                       strokeWidth: 2.5, color: AppColors.onAccent),
                 )
-              : const Icon(Icons.arrow_forward, color: AppColors.onAccent),
+              : Icon(Icons.arrow_forward, color: AppColors.onAccent),
         ),
       ),
     );

@@ -7,7 +7,7 @@ import '../models/wallet_state.dart';
 import '../services/loan_reminders.dart';
 import '../theme/app_theme.dart';
 
-const _brand = AppColors.accent;
+Color get _brand => AppColors.accent;
 
 /// Opens the add/edit sheet. Returns true if something was saved.
 Future<bool?> showLoanEditor(BuildContext context, {Loan? existing}) {

@@ -6,7 +6,7 @@ import '../services/profile_photo_storage.dart';
 import '../widgets/profile_avatar.dart';
 import '../theme/app_theme.dart';
 
-const _brand = AppColors.accent;
+Color get _brand => AppColors.accent;
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -76,19 +76,19 @@ class _ProfilePageState extends State<ProfilePage> {
           children: [
             const SizedBox(height: 8),
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined, color: _brand),
+              leading: Icon(Icons.photo_camera_outlined, color: _brand),
               title: const Text('Take a photo'),
               onTap: () => Navigator.pop(ctx, 'camera'),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined, color: _brand),
+              leading: Icon(Icons.photo_library_outlined, color: _brand),
               title: const Text('Choose from gallery'),
               onTap: () => Navigator.pop(ctx, 'gallery'),
             ),
             if (hasPhoto)
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: AppColors.danger),
-                title: const Text('Remove photo',
+                leading: Icon(Icons.delete_outline, color: AppColors.danger),
+                title: Text('Remove photo',
                     style: TextStyle(color: AppColors.danger)),
                 onTap: () => Navigator.pop(ctx, 'remove'),
               ),
@@ -154,7 +154,7 @@ class _ProfilePageState extends State<ProfilePage> {
             children: [
               ProfileAvatar(photoPath: _photoPath, radius: 52),
               if (_busy)
-                const Positioned.fill(
+                Positioned.fill(
                   child: CircleAvatar(
                     backgroundColor: AppColors.textFaint,
                     child: SizedBox(
@@ -175,7 +175,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     shape: BoxShape.circle,
                     border: Border.all(color: AppColors.bg, width: 2),
                   ),
-                  child: const Icon(Icons.photo_camera,
+                  child: Icon(Icons.photo_camera,
                       size: 16, color: AppColors.onAccent),
                 ),
               ),
@@ -227,7 +227,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       style: ElevatedButton.styleFrom(
                           backgroundColor: _brand),
                       onPressed: _save,
-                      child: const Text('Save Profile',
+                      child: Text('Save Profile',
                           style: TextStyle(color: AppColors.onAccent)),
                     ),
                   ),

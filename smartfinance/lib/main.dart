@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'theme/app_theme.dart';
+import 'theme/theme_controller.dart';
 import 'models/wallet_state.dart';
 import 'models/database_helper.dart';
 import 'services/auth_service.dart';
@@ -16,8 +17,10 @@ import 'pages/login_page.dart';
 import 'pages/wallet_editor_page.dart';
 import 'widgets/app_bottom_bar.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Read the saved look first so the very first frame already has its colours.
+  await ThemeController.instance.load();
   runApp(const SmartCermatApp());
 }
 
@@ -30,11 +33,15 @@ class SmartCermatApp extends StatelessWidget {
     // account's database to read.
     return ChangeNotifierProvider(
       create: (_) => WalletState(),
-      child: MaterialApp(
-        title: 'SmartCermat',
-        debugShowCheckedModeBanner: false,
-        theme: buildAppTheme(),
-        home: const RootGate(),
+      // Rebuilt when the user picks another look in Appearance.
+      child: ListenableBuilder(
+        listenable: ThemeController.instance,
+        builder: (context, _) => MaterialApp(
+          title: 'SmartCermat',
+          debugShowCheckedModeBanner: false,
+          theme: buildAppTheme(),
+          home: const RootGate(),
+        ),
       ),
     );
   }

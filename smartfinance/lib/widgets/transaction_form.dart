@@ -270,7 +270,11 @@ class _TransactionFormState extends State<TransactionForm> {
                               fontWeight:
                                   selected ? FontWeight.bold : FontWeight.normal,
                               color:
-                                  selected ? c.color : AppColors.textMuted)),
+                                  // Pale category colours are hard to read as text
+                                  // on the Light look, so use the normal text colour there.
+                                  selected
+                                      ? (AppColors.isDark ? c.color : AppColors.text)
+                                      : AppColors.textMuted)),
                     ],
                   ),
                 ),
@@ -311,7 +315,7 @@ class _TransactionFormState extends State<TransactionForm> {
                     _isIncome ? AppColors.success : AppColors.accent,
               ),
               onPressed: _submit,
-              child: const Text('Save Transaction',
+              child: Text('Save Transaction',
                   style: TextStyle(color: AppColors.onAccent, fontSize: 16)),
             ),
           ),

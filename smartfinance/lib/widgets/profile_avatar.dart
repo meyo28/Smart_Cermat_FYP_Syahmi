@@ -7,15 +7,16 @@ import '../theme/app_theme.dart';
 class ProfileAvatar extends StatelessWidget {
   final String? photoPath;
   final double radius;
-  final Color backgroundColor;
-  final Color iconColor;
+  /// Defaults to the theme's soft accent / accent when not given.
+  final Color? backgroundColor;
+  final Color? iconColor;
 
   const ProfileAvatar({
     super.key,
     required this.photoPath,
     required this.radius,
-    this.backgroundColor = AppColors.accentSoft,
-    this.iconColor = AppColors.accent,
+    this.backgroundColor,
+    this.iconColor,
   });
 
   @override
@@ -33,11 +34,12 @@ class ProfileAvatar extends StatelessWidget {
 
     return CircleAvatar(
       radius: radius,
-      backgroundColor: backgroundColor,
+      backgroundColor: backgroundColor ?? AppColors.accentSoft,
       foregroundImage: image,
       // If the file cannot be decoded, the icon underneath stays visible.
       onForegroundImageError: image == null ? null : (_, _) {},
-      child: Icon(Icons.person, size: radius * 1.1, color: iconColor),
+      child: Icon(Icons.person,
+          size: radius * 1.1, color: iconColor ?? AppColors.accent),
     );
   }
 }

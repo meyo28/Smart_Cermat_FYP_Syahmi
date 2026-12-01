@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
 
 class CategoryItem {
   final String name;
@@ -27,7 +26,7 @@ const List<CategoryItem> incomeCategories = [
   CategoryItem('Bonus', Icons.card_giftcard, Color(0xFFFFC107)),
   CategoryItem('Investment', Icons.trending_up, Color(0xFF2196F3)),
   CategoryItem('Part-time', Icons.laptop, Color(0xFF9C27B0)),
-  CategoryItem('PTPTN', Icons.account_balance, AppColors.accent),
+  CategoryItem('PTPTN', Icons.account_balance, Color(0xFF00796B)),
   CategoryItem('Freelance', Icons.design_services, Color(0xFFE91E63)),
   CategoryItem('Gift', Icons.redeem, Color(0xFFFF5722)),
   CategoryItem('Other', Icons.more_horiz, Color(0xFF9E9E9E)),
@@ -94,7 +93,7 @@ IconData walletIcon(String? type) {
 }
 
 const List<Color> walletColors = [
-  AppColors.accent,
+  Color(0xFF00796B),
   Color(0xFF2196F3),
   Color(0xFFE91E63),
   Color(0xFFFF9800),

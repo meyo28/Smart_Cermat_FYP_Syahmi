@@ -150,7 +150,7 @@ class _AIPageState extends State<AIPage> {
                 ),
               ),
               padding: const EdgeInsets.all(10),
-              child: const Text(
+              child: Text(
                   '⚠️ GEMINI_API_KEY not set. AI features will fail. '
                   'Run with --dart-define=GEMINI_API_KEY=...',
                   style: TextStyle(fontSize: 12, color: AppColors.warning)),
@@ -206,7 +206,7 @@ class _AIPageState extends State<AIPage> {
                 CircleAvatar(
                   backgroundColor: AppColors.accent,
                   child: IconButton(
-                      icon: const Icon(Icons.send,
+                      icon: Icon(Icons.send,
                           color: AppColors.onAccent, size: 20),
                       onPressed: _sendMessage),
                 )
@@ -265,7 +265,7 @@ class _AIPageState extends State<AIPage> {
           color: AppColors.accentSoft,
         ),
         child: Text(text,
-            style: const TextStyle(
+            style: TextStyle(
                 color: AppColors.accent, fontWeight: FontWeight.w500)),
       ),
     );

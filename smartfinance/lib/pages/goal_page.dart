@@ -161,7 +161,7 @@ class _GoalPageState extends State<GoalPage> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            Text(
                 'This amount will be deducted from your available Wallet balance.',
                 style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
             const SizedBox(height: 10),
@@ -288,7 +288,7 @@ class _GoalPageState extends State<GoalPage> {
                               minHeight: 8,
                               borderRadius: BorderRadius.circular(4),
                               backgroundColor: fg.withValues(alpha: 0.25),
-                              valueColor: const AlwaysStoppedAnimation<Color>(
+                              valueColor: AlwaysStoppedAnimation<Color>(
                                   AppColors.warning),
                             ),
                             const SizedBox(height: 8),
@@ -330,7 +330,7 @@ class _GoalPageState extends State<GoalPage> {
       floatingActionButton: FloatingActionButton(
         onPressed: () => _addOrEdit(),
         backgroundColor: AppColors.accent,
-        child: const Icon(Icons.add, color: AppColors.onAccent),
+        child: Icon(Icons.add, color: AppColors.onAccent),
       ),
     );
   }

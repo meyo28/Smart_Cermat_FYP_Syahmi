@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-const _brand = AppColors.accent;
+Color get _brand => AppColors.accent;
 
 /// A receipt preview card. Tap it to open [ReceiptViewerPage].
 /// Shows a "receipt missing" placeholder if the file no longer exists.
@@ -61,7 +61,7 @@ class ReceiptThumbnail extends StatelessWidget {
                           fit: BoxFit.cover, cacheWidth: 800),
                     ),
                     // Bottom fade so the label is readable on any photo.
-                    const DecoratedBox(
+                    DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.center,

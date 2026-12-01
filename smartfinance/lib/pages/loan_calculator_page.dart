@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
 
-const Color _teal = AppColors.accent;
+Color get _teal => AppColors.accent;
 
 enum LoanType { car, home }
 
@@ -221,7 +221,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     _rm(res.monthly, dp: 2),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 40,
                       fontWeight: FontWeight.w700,
                       color: _teal,
@@ -241,7 +241,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> {
               value: res.total <= 0 ? 0 : (res.loan / res.total).clamp(0.0, 1.0),
               minHeight: 10,
               backgroundColor: AppColors.warning,
-              valueColor: const AlwaysStoppedAnimation(_teal),
+              valueColor: AlwaysStoppedAnimation(_teal),
             ),
           ),
           const SizedBox(height: 8),
@@ -425,7 +425,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> {
                 style: FilledButton.styleFrom(backgroundColor: _teal),
                 onPressed: _explaining ? null : _explain,
                 icon: _explaining
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(

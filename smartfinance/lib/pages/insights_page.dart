@@ -8,7 +8,7 @@ import '../models/wallet_state.dart';
 import '../widgets/wallet_selector.dart';
 import '../theme/app_theme.dart';
 
-const _brand = AppColors.accent;
+Color get _brand => AppColors.accent;
 final _creditColor = AppColors.success;
 final _debitColor = AppColors.danger;
 
@@ -383,7 +383,7 @@ class InsightsPageState extends State<InsightsPage> {
                       _loadData();
                     },
                     child: Text('Back to this ${_period.range.noun}',
-                        style: const TextStyle(
+                        style: TextStyle(
                             color: _brand,
                             fontSize: 11,
                             fontWeight: FontWeight.w600)),
@@ -453,11 +453,7 @@ class InsightsPageState extends State<InsightsPage> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF0C6B73), Color(0xFF0A2540)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: AppColors.hero,
         border: Border.all(color: AppColors.accent.withValues(alpha: 0.4)),
         boxShadow: AppColors.glow(AppColors.accent, 0.18),
         borderRadius: BorderRadius.circular(20),

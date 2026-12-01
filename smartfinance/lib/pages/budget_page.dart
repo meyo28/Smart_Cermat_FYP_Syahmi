@@ -227,7 +227,7 @@ class _BudgetPageState extends State<BudgetPage> {
                                   decoration: BoxDecoration(
                                       color: AppColors.danger,
                                       borderRadius: BorderRadius.circular(8)),
-                                  child: const Text('EXCEEDED',
+                                  child: Text('EXCEEDED',
                                       style: TextStyle(
                                           color: AppColors.danger,
                                           fontWeight: FontWeight.bold,
@@ -240,18 +240,18 @@ class _BudgetPageState extends State<BudgetPage> {
                                   decoration: BoxDecoration(
                                       color: AppColors.warning,
                                       borderRadius: BorderRadius.circular(8)),
-                                  child: const Text('NEAR LIMIT',
+                                  child: Text('NEAR LIMIT',
                                       style: TextStyle(
                                           color: AppColors.warning,
                                           fontWeight: FontWeight.bold,
                                           fontSize: 10)),
                                 ),
                               IconButton(
-                                  icon: const Icon(Icons.edit,
+                                  icon: Icon(Icons.edit,
                                       color: AppColors.accent, size: 20),
                                   onPressed: () => _addOrEdit(b)),
                               IconButton(
-                                  icon: const Icon(Icons.delete,
+                                  icon: Icon(Icons.delete,
                                       color: AppColors.danger, size: 20),
                                   onPressed: () async {
                                     await DatabaseHelper()
@@ -296,7 +296,7 @@ class _BudgetPageState extends State<BudgetPage> {
       floatingActionButton: FloatingActionButton(
         onPressed: () => _addOrEdit(),
         backgroundColor: AppColors.accent,
-        child: const Icon(Icons.add, color: AppColors.onAccent),
+        child: Icon(Icons.add, color: AppColors.onAccent),
       ),
     );
   }

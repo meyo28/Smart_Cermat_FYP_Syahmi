@@ -6,9 +6,17 @@ each account.
 
 ## Look
 
-A dark neon theme: near-black surfaces, glass-style cards and inputs, and
-teal/cyan accents. All colours live in `lib/theme/app_theme.dart` (`AppColors`);
-use those names instead of raw colours so new screens match.
+Three looks and six accent colours, chosen in **More -> Appearance** and
+applied instantly:
+
+- **Midnight** (default): a softer, lighter dark
+- **Neon Dark**: near-black with glowing accents
+- **Light**: bright and clean
+
+All colours live in `lib/theme/app_theme.dart` (`AppColors`, backed by
+`AppPalette`). Use those names instead of raw colours so new screens follow
+whatever look is selected, and keep them out of `const` expressions. A test
+checks every look and accent for readable text contrast (WCAG AA).
 
 ## Features
 

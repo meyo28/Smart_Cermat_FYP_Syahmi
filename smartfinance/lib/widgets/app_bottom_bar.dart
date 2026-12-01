@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-const _barColor = AppColors.surface;
-const _activeColor = AppColors.accent;
-const _pageBackground = AppColors.bg;
+Color get _barColor => AppColors.surface;
+Color get _activeColor => AppColors.accent;
+Color get _pageBackground => AppColors.bg;
 
 class BarItem {
   final IconData icon;
@@ -169,7 +169,7 @@ class AppBottomBar extends StatelessWidget {
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onAdd,
-              child: const Center(
+              child: Center(
                 child: Icon(Icons.add, color: AppColors.onAccent, size: 30),
               ),
             ),

@@ -7,7 +7,7 @@ import '../widgets/wallet_selector.dart';
 import 'edit_transaction_sheet.dart';
 import '../theme/app_theme.dart';
 
-const _brand = AppColors.accent;
+Color get _brand => AppColors.accent;
 
 // =============================================================================
 // Filter model
@@ -296,7 +296,7 @@ class WalletPageState extends State<WalletPage> {
                       _query = '';
                       _filter = TxFilter(sort: _filter.sort);
                     }),
-                    child: const Text('Clear all',
+                    child: Text('Clear all',
                         style: TextStyle(
                             color: _brand,
                             fontSize: 12,
@@ -367,7 +367,7 @@ class WalletPageState extends State<WalletPage> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: _brand),
+          borderSide: BorderSide(color: _brand),
         ),
       ),
     );
@@ -454,7 +454,7 @@ class WalletPageState extends State<WalletPage> {
                             color: _brand.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(4),
                           ),
-                          child: const Text('AI',
+                          child: Text('AI',
                               style: TextStyle(
                                   color: _brand,
                                   fontSize: 10,
@@ -618,7 +618,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                   const Spacer(),
                   TextButton(
                     onPressed: _reset,
-                    child: const Text('Reset',
+                    child: Text('Reset',
                         style: TextStyle(color: _brand)),
                   ),
                 ],

@@ -65,7 +65,7 @@ class _WalletManagerPageState extends State<WalletManagerPage> {
               child: const Text('Cancel')),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Delete', style: TextStyle(color: AppColors.danger))),
+              child: Text('Delete', style: TextStyle(color: AppColors.danger))),
         ],
       ),
     );
@@ -137,7 +137,7 @@ class _WalletManagerPageState extends State<WalletManagerPage> {
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openEditor(),
         backgroundColor: AppColors.accent,
-        child: const Icon(Icons.add, color: AppColors.onAccent),
+        child: Icon(Icons.add, color: AppColors.onAccent),
       ),
     );
   }
