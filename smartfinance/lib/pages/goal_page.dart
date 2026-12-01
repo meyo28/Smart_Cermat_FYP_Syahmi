@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/database_helper.dart';
 import '../models/wallet_state.dart';
 import '../widgets/wallet_card.dart';
+import '../theme/app_theme.dart';
 
 class GoalPage extends StatefulWidget {
   const GoalPage({super.key});
@@ -162,7 +163,7 @@ class _GoalPageState extends State<GoalPage> {
           children: [
             const Text(
                 'This amount will be deducted from your available Wallet balance.',
-                style: TextStyle(fontSize: 12, color: Colors.grey)),
+                style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
             const SizedBox(height: 10),
             TextField(
               controller: amtCtrl,
@@ -288,7 +289,7 @@ class _GoalPageState extends State<GoalPage> {
                               borderRadius: BorderRadius.circular(4),
                               backgroundColor: fg.withValues(alpha: 0.25),
                               valueColor: const AlwaysStoppedAnimation<Color>(
-                                  Colors.orange),
+                                  AppColors.warning),
                             ),
                             const SizedBox(height: 8),
                             Row(
@@ -308,8 +309,8 @@ class _GoalPageState extends State<GoalPage> {
                                 const SizedBox(width: 8),
                                 ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.orange,
-                                    foregroundColor: Colors.white,
+                                    backgroundColor: AppColors.warning,
+                                    foregroundColor: AppColors.onAccent,
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 10, vertical: 4),
                                   ),
@@ -328,8 +329,8 @@ class _GoalPageState extends State<GoalPage> {
                 ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _addOrEdit(),
-        backgroundColor: const Color(0xFF00796B),
-        child: const Icon(Icons.add, color: Colors.white),
+        backgroundColor: AppColors.accent,
+        child: const Icon(Icons.add, color: AppColors.onAccent),
       ),
     );
   }

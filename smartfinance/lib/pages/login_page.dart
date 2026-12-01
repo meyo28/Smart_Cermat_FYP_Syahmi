@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
+import '../theme/app_theme.dart';
 
 class LoginPage extends StatefulWidget {
   final VoidCallback onAuthSuccess;
@@ -61,7 +62,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: AppColors.bg,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -71,20 +72,20 @@ class _LoginPageState extends State<LoginPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Icon(Icons.account_balance_wallet,
-                    size: 64, color: Color(0xFF00796B)),
+                    size: 64, color: AppColors.accent),
                 const SizedBox(height: 12),
                 const Text('SmartCermat',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                         fontSize: 32,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF00796B),
+                        color: AppColors.accent,
                         letterSpacing: 2)),
                 const SizedBox(height: 4),
                 Text(
                     _isSignUp ? 'Create your SmartCermat account' : 'Welcome back',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.grey[600], fontSize: 14)),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
                 const SizedBox(height: 32),
 
                 TextField(
@@ -95,7 +96,7 @@ class _LoginPageState extends State<LoginPage> {
                     prefixIcon: Icon(Icons.person_outline),
                     border: OutlineInputBorder(),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: AppColors.surfaceHigh,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -111,7 +112,7 @@ class _LoginPageState extends State<LoginPage> {
                     prefixIcon: const Icon(Icons.lock_outline),
                     border: const OutlineInputBorder(),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: AppColors.surfaceHigh,
                     suffixIcon: IconButton(
                       icon: Icon(
                           _obscure ? Icons.visibility_off : Icons.visibility),
@@ -132,7 +133,7 @@ class _LoginPageState extends State<LoginPage> {
                       prefixIcon: Icon(Icons.lock_outline),
                       border: OutlineInputBorder(),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: AppColors.surfaceHigh,
                     ),
                   ),
                 ],
@@ -142,19 +143,19 @@ class _LoginPageState extends State<LoginPage> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.red.shade50,
+                      color: AppColors.danger,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.red.shade200),
+                      border: Border.all(color: AppColors.danger),
                     ),
                     child: Row(
                       children: [
                         const Icon(Icons.error_outline,
-                            color: Colors.red, size: 18),
+                            color: AppColors.danger, size: 18),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(_error!,
                               style: const TextStyle(
-                                  color: Colors.red, fontSize: 13)),
+                                  color: AppColors.danger, fontSize: 13)),
                         ),
                       ],
                     ),
@@ -167,7 +168,7 @@ class _LoginPageState extends State<LoginPage> {
                   height: 50,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF00796B),
+                      backgroundColor: AppColors.accent,
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12)),
                     ),
@@ -177,12 +178,12 @@ class _LoginPageState extends State<LoginPage> {
                             width: 22,
                             height: 22,
                             child: CircularProgressIndicator(
-                                color: Colors.white, strokeWidth: 2.5),
+                                color: AppColors.onAccent, strokeWidth: 2.5),
                           )
                         : Text(
                             _isSignUp ? 'Create Account' : 'Log In',
                             style: const TextStyle(
-                                color: Colors.white,
+                                color: AppColors.onAccent,
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold),
                           ),
@@ -203,7 +204,7 @@ class _LoginPageState extends State<LoginPage> {
                         ? 'Already have an account? Log in'
                         : "Don't have an account? Sign up",
                     style: const TextStyle(
-                        color: Color(0xFF00796B),
+                        color: AppColors.accent,
                         fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -212,7 +213,7 @@ class _LoginPageState extends State<LoginPage> {
                 Text(
                   'Local account only. Your data stays on this device.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey[500], fontSize: 11),
+                  style: TextStyle(color: AppColors.textFaint, fontSize: 11),
                 ),
               ],
             ),

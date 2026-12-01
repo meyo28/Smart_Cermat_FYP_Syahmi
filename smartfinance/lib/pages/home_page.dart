@@ -14,6 +14,7 @@ import 'goal_page.dart';
 import 'loans_page.dart';
 import 'wallet_editor_page.dart';
 import 'wallets_page.dart';
+import '../theme/app_theme.dart';
 
 class HomePage extends StatefulWidget {
   final VoidCallback onOpenAI;
@@ -155,7 +156,7 @@ class HomePageState extends State<HomePage> {
     final result = await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -168,7 +169,7 @@ class HomePageState extends State<HomePage> {
     final result = await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -224,7 +225,7 @@ class HomePageState extends State<HomePage> {
   Future<void> _openQuickActions() async {
     await showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -282,7 +283,7 @@ class HomePageState extends State<HomePage> {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFFF6F6F6),
+          color: AppColors.surfaceHigh,
           borderRadius: BorderRadius.circular(18),
         ),
         child: Column(
@@ -292,8 +293,8 @@ class HomePageState extends State<HomePage> {
               width: 40,
               height: 40,
               decoration: const BoxDecoration(
-                  color: Colors.white, shape: BoxShape.circle),
-              child: Icon(icon, size: 20),
+                  color: AppColors.accentSoft, shape: BoxShape.circle),
+              child: Icon(icon, size: 20, color: AppColors.accent),
             ),
             const SizedBox(height: 10),
             Text(title,
@@ -301,7 +302,7 @@ class HomePageState extends State<HomePage> {
                     const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
             const SizedBox(height: 2),
             Text(subtitle,
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
           ],
         ),
       ),
@@ -343,8 +344,8 @@ class HomePageState extends State<HomePage> {
                             child: ProfileAvatar(
                               photoPath: _photoPath,
                               radius: 22,
-                              backgroundColor: Colors.grey.shade200,
-                              iconColor: Colors.grey.shade600,
+                              backgroundColor: AppColors.border,
+                              iconColor: AppColors.textMuted,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -367,7 +368,7 @@ class HomePageState extends State<HomePage> {
                         children: [
                           Text('Available funds',
                               style: TextStyle(
-                                  color: Colors.grey.shade600, fontSize: 14)),
+                                  color: AppColors.textMuted, fontSize: 14)),
                           const SizedBox(width: 8),
                           Flexible(
                             child: Text(_money(_total),
@@ -381,7 +382,7 @@ class HomePageState extends State<HomePage> {
                             icon: Icon(
                               _hidden ? Icons.visibility_off : Icons.visibility,
                               size: 20,
-                              color: Colors.grey.shade600,
+                              color: AppColors.textMuted,
                             ),
                             onPressed: () => setState(() => _hidden = !_hidden),
                           ),
@@ -459,7 +460,7 @@ class HomePageState extends State<HomePage> {
                             decoration: BoxDecoration(
                               color: i == activeIdx
                                   ? Colors.black
-                                  : Colors.grey.shade400,
+                                  : AppColors.textFaint,
                               borderRadius: BorderRadius.circular(4),
                             ),
                           ),
@@ -471,10 +472,10 @@ class HomePageState extends State<HomePage> {
                             height: 22,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.grey.shade400),
+                              border: Border.all(color: AppColors.textFaint),
                             ),
                             child: Icon(Icons.add,
-                                size: 14, color: Colors.grey.shade700),
+                                size: 14, color: AppColors.textMuted),
                           ),
                         ),
                       ],
@@ -507,9 +508,9 @@ class HomePageState extends State<HomePage> {
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.surface,
                         borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: Colors.grey.shade200),
+                        border: Border.all(color: AppColors.border),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -529,7 +530,7 @@ class HomePageState extends State<HomePage> {
                                   onTap: widget.onSeeAll,
                                   child: Text('See all',
                                       style: TextStyle(
-                                          color: Colors.grey.shade600,
+                                          color: AppColors.textMuted,
                                           fontSize: 14)),
                                 ),
                             ],
@@ -545,12 +546,12 @@ class HomePageState extends State<HomePage> {
                                     Text('No transactions for this wallet yet.',
                                         style: TextStyle(
                                             fontSize: 16,
-                                            color: Colors.grey.shade700)),
+                                            color: AppColors.textMuted)),
                                     const SizedBox(height: 4),
                                     Text('Tap + to add one or scan a receipt.',
                                         style: TextStyle(
                                             fontSize: 13,
-                                            color: Colors.grey.shade500)),
+                                            color: AppColors.textFaint)),
                                   ],
                                 ),
                               ),
@@ -593,13 +594,13 @@ class HomePageState extends State<HomePage> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: Colors.grey.shade200),
+          border: Border.all(color: AppColors.border),
         ),
         child: Column(
           children: [
-            Icon(icon, size: 22),
+            Icon(icon, size: 22, color: AppColors.accent),
             const SizedBox(height: 6),
             Text(label,
                 maxLines: 1,
@@ -623,7 +624,7 @@ class HomePageState extends State<HomePage> {
         final res = await showModalBottomSheet(
           context: context,
           isScrollControlled: true,
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.surface,
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
           ),
@@ -635,7 +636,7 @@ class HomePageState extends State<HomePage> {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: const Color(0xFFF8F9FA),
+          color: AppColors.bg,
           borderRadius: BorderRadius.circular(15),
         ),
         child: Row(
@@ -667,11 +668,11 @@ class HomePageState extends State<HomePage> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
-                              color: Colors.green,
+                              color: AppColors.success,
                               borderRadius: BorderRadius.circular(5)),
                           child: const Text('AI SCAN',
                               style: TextStyle(
-                                  color: Colors.white,
+                                  color: AppColors.onAccent,
                                   fontSize: 8,
                                   fontWeight: FontWeight.bold)),
                         )
@@ -683,7 +684,7 @@ class HomePageState extends State<HomePage> {
                       tx['category'] ?? '',
                       getPaymentMethod(tx['paymentMethod']?.toString())?.label,
                     ].whereType<String>().join(' · '),
-                    style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                   ),
                 ],
               ),
@@ -693,7 +694,7 @@ class HomePageState extends State<HomePage> {
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 15,
-                color: isIncome ? Colors.green : Colors.red,
+                color: isIncome ? AppColors.success : AppColors.danger,
               ),
             ),
           ],

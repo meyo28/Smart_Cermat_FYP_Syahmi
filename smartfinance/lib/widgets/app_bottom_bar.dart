@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 
-const _barColor = Color(0xFF161618);
-const _brand = Color(0xFF00796B);
-const _activeColor = Color(0xFF4DB6AC); // lighter teal, readable on dark
-const _pageBackground = Color(0xFFF8F9FA);
+const _barColor = AppColors.surface;
+const _activeColor = AppColors.accent;
+const _pageBackground = AppColors.bg;
 
 class BarItem {
   final IconData icon;
@@ -52,9 +52,22 @@ class AppBottomBar extends StatelessWidget {
             height: _barHeight + bottomInset,
             child: Container(
               padding: EdgeInsets.only(bottom: bottomInset),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: _barColor,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(26)),
+                // A hairline neon edge along the top, plus a soft glow upward.
+                border: Border(
+                  top: BorderSide(
+                      color: AppColors.accent.withValues(alpha: 0.35)),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.accent.withValues(alpha: 0.10),
+                    blurRadius: 24,
+                    offset: const Offset(0, -6),
+                  ),
+                ],
               ),
               child: Row(
                 children: [
@@ -89,7 +102,7 @@ class AppBottomBar extends StatelessWidget {
   Widget _tab(int i) {
     final item = items[i];
     final selected = i == currentIndex;
-    final color = selected ? _activeColor : Colors.white60;
+    final color = selected ? _activeColor : AppColors.textMuted;
     return Semantics(
       button: true,
       selected: selected,
@@ -102,7 +115,20 @@ class AppBottomBar extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(item.icon, color: color, size: 24),
+              Icon(
+                item.icon,
+                color: color,
+                size: 24,
+                // The active tab glows.
+                shadows: selected
+                    ? [
+                        Shadow(
+                          color: AppColors.accent.withValues(alpha: 0.7),
+                          blurRadius: 14,
+                        )
+                      ]
+                    : null,
+              ),
               const SizedBox(height: 3),
               Text(
                 item.label,
@@ -128,20 +154,24 @@ class AppBottomBar extends StatelessWidget {
       excludeSemantics: true,
       child: Tooltip(
         message: 'Add',
-        child: Material(
-          color: _brand,
-          shape: const CircleBorder(
+        child: Container(
+          width: _buttonSize,
+          height: _buttonSize,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: AppColors.gradient,
             // A ring in the page colour makes the button look cut into the bar.
-            side: BorderSide(color: _pageBackground, width: 4),
+            border: Border.all(color: _pageBackground, width: 4),
+            boxShadow: AppColors.glow(AppColors.accent, 0.55),
           ),
-          elevation: 3,
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onAdd,
-            child: const SizedBox(
-              width: _buttonSize,
-              height: _buttonSize,
-              child: Icon(Icons.add, color: Colors.white, size: 30),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onAdd,
+              child: const Center(
+                child: Icon(Icons.add, color: AppColors.onAccent, size: 30),
+              ),
             ),
           ),
         ),

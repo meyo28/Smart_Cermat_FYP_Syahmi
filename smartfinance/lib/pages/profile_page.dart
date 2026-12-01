@@ -4,8 +4,9 @@ import 'package:image_picker/image_picker.dart';
 import '../models/database_helper.dart';
 import '../services/profile_photo_storage.dart';
 import '../widgets/profile_avatar.dart';
+import '../theme/app_theme.dart';
 
-const _brand = Color(0xFF00796B);
+const _brand = AppColors.accent;
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -65,7 +66,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final hasPhoto = _photoPath != null && File(_photoPath!).existsSync();
     return showModalBottomSheet<String>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -86,9 +87,9 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
             if (hasPhoto)
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: Colors.red),
+                leading: const Icon(Icons.delete_outline, color: AppColors.danger),
                 title: const Text('Remove photo',
-                    style: TextStyle(color: Colors.red)),
+                    style: TextStyle(color: AppColors.danger)),
                 onTap: () => Navigator.pop(ctx, 'remove'),
               ),
             const SizedBox(height: 8),
@@ -155,7 +156,7 @@ class _ProfilePageState extends State<ProfilePage> {
               if (_busy)
                 const Positioned.fill(
                   child: CircleAvatar(
-                    backgroundColor: Colors.black38,
+                    backgroundColor: AppColors.textFaint,
                     child: SizedBox(
                       width: 28,
                       height: 28,
@@ -172,10 +173,10 @@ class _ProfilePageState extends State<ProfilePage> {
                   decoration: BoxDecoration(
                     color: _brand,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
+                    border: Border.all(color: AppColors.bg, width: 2),
                   ),
                   child: const Icon(Icons.photo_camera,
-                      size: 16, color: Colors.white),
+                      size: 16, color: AppColors.onAccent),
                 ),
               ),
             ],
@@ -201,7 +202,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   _avatar(),
                   const SizedBox(height: 8),
                   Text('Tap to change photo',
-                      style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                      style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                   const SizedBox(height: 20),
                   TextField(
                     controller: _nameCtrl,
@@ -227,7 +228,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           backgroundColor: _brand),
                       onPressed: _save,
                       child: const Text('Save Profile',
-                          style: TextStyle(color: Colors.white)),
+                          style: TextStyle(color: AppColors.onAccent)),
                     ),
                   ),
                 ],

@@ -5,6 +5,7 @@ import '../models/category_data.dart';
 import '../models/wallet_state.dart';
 import '../widgets/wallet_card.dart';
 import 'wallet_editor_page.dart';
+import '../theme/app_theme.dart';
 
 class WalletManagerPage extends StatefulWidget {
   const WalletManagerPage({super.key});
@@ -64,7 +65,7 @@ class _WalletManagerPageState extends State<WalletManagerPage> {
               child: const Text('Cancel')),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Delete', style: TextStyle(color: Colors.red))),
+              child: const Text('Delete', style: TextStyle(color: AppColors.danger))),
         ],
       ),
     );
@@ -135,8 +136,8 @@ class _WalletManagerPageState extends State<WalletManagerPage> {
             ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openEditor(),
-        backgroundColor: const Color(0xFF00796B),
-        child: const Icon(Icons.add, color: Colors.white),
+        backgroundColor: AppColors.accent,
+        child: const Icon(Icons.add, color: AppColors.onAccent),
       ),
     );
   }

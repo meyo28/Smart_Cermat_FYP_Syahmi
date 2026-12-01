@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smartfinance/theme/app_theme.dart';
 import 'package:smartfinance/widgets/app_bottom_bar.dart';
 
 const _tabs = [
@@ -79,9 +80,9 @@ void main() {
     Color colorOf(String label) =>
         tester.widget<Text>(find.text(label)).style!.color!;
 
-    expect(colorOf('Reports'), const Color(0xFF4DB6AC));
-    expect(colorOf('Home'), isNot(const Color(0xFF4DB6AC)));
-    expect(colorOf('More'), isNot(const Color(0xFF4DB6AC)));
+    expect(colorOf('Reports'), AppColors.accent);
+    expect(colorOf('Home'), isNot(AppColors.accent));
+    expect(colorOf('More'), isNot(AppColors.accent));
   });
 
   testWidgets('fits a small 320 dp wide phone without overflow',

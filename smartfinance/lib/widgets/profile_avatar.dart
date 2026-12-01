@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 
 /// The user's round profile picture, or a person icon when there is none (or
 /// the saved file has gone missing).
@@ -13,8 +14,8 @@ class ProfileAvatar extends StatelessWidget {
     super.key,
     required this.photoPath,
     required this.radius,
-    this.backgroundColor = const Color(0xFFE0F2F1),
-    this.iconColor = const Color(0xFF00796B),
+    this.backgroundColor = AppColors.accentSoft,
+    this.iconColor = AppColors.accent,
   });
 
   @override

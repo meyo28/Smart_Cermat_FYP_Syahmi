@@ -5,15 +5,16 @@ import '../models/database_helper.dart';
 import '../models/loan.dart';
 import '../models/wallet_state.dart';
 import '../services/loan_reminders.dart';
+import '../theme/app_theme.dart';
 
-const _brand = Color(0xFF00796B);
+const _brand = AppColors.accent;
 
 /// Opens the add/edit sheet. Returns true if something was saved.
 Future<bool?> showLoanEditor(BuildContext context, {Loan? existing}) {
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
+    backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),

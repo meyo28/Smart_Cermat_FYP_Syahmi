@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'theme/app_theme.dart';
 import 'models/wallet_state.dart';
 import 'models/database_helper.dart';
 import 'services/auth_service.dart';
@@ -33,13 +33,7 @@ class SmartCermatApp extends StatelessWidget {
       child: MaterialApp(
         title: 'SmartCermat',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          primaryColor: const Color(0xFF00796B),
-          scaffoldBackgroundColor: const Color(0xFFF8F9FA),
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF00796B)),
-          textTheme: GoogleFonts.poppinsTextTheme(),
-          useMaterial3: true,
-        ),
+        theme: buildAppTheme(),
         home: const RootGate(),
       ),
     );

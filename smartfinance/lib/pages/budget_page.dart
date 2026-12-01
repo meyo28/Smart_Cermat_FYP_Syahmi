@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/database_helper.dart';
 import '../models/category_data.dart';
 import '../models/wallet_state.dart';
+import '../theme/app_theme.dart';
 
 class BudgetPage extends StatefulWidget {
   const BudgetPage({super.key});
@@ -195,14 +196,15 @@ class _BudgetPageState extends State<BudgetPage> {
                       margin: const EdgeInsets.only(bottom: 15),
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.surface,
+                        
                         borderRadius: BorderRadius.circular(15),
                         border: Border.all(
                           color: isOver
-                              ? Colors.red.shade300
+                              ? AppColors.danger
                               : (isNear
-                                  ? Colors.orange.shade300
-                                  : Colors.grey.shade200),
+                                  ? AppColors.warning
+                                  : AppColors.border),
                         ),
                       ),
                       child: Column(
@@ -223,11 +225,11 @@ class _BudgetPageState extends State<BudgetPage> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 8, vertical: 4),
                                   decoration: BoxDecoration(
-                                      color: Colors.red.shade100,
+                                      color: AppColors.danger,
                                       borderRadius: BorderRadius.circular(8)),
                                   child: const Text('EXCEEDED',
                                       style: TextStyle(
-                                          color: Colors.red,
+                                          color: AppColors.danger,
                                           fontWeight: FontWeight.bold,
                                           fontSize: 10)),
                                 )
@@ -236,21 +238,21 @@ class _BudgetPageState extends State<BudgetPage> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 8, vertical: 4),
                                   decoration: BoxDecoration(
-                                      color: Colors.orange.shade100,
+                                      color: AppColors.warning,
                                       borderRadius: BorderRadius.circular(8)),
                                   child: const Text('NEAR LIMIT',
                                       style: TextStyle(
-                                          color: Colors.orange,
+                                          color: AppColors.warning,
                                           fontWeight: FontWeight.bold,
                                           fontSize: 10)),
                                 ),
                               IconButton(
                                   icon: const Icon(Icons.edit,
-                                      color: Color(0xFF00796B), size: 20),
+                                      color: AppColors.accent, size: 20),
                                   onPressed: () => _addOrEdit(b)),
                               IconButton(
                                   icon: const Icon(Icons.delete,
-                                      color: Colors.red, size: 20),
+                                      color: AppColors.danger, size: 20),
                                   onPressed: () async {
                                     await DatabaseHelper()
                                         .deleteBudget(b['id'] as int);
@@ -263,13 +265,13 @@ class _BudgetPageState extends State<BudgetPage> {
                             value: ratio,
                             minHeight: 8,
                             borderRadius: BorderRadius.circular(4),
-                            backgroundColor: Colors.grey.shade200,
+                            backgroundColor: AppColors.border,
                             valueColor: AlwaysStoppedAnimation<Color>(
                               isOver
-                                  ? Colors.red
+                                  ? AppColors.danger
                                   : (isNear
-                                      ? Colors.orange
-                                      : const Color(0xFF00796B)),
+                                      ? AppColors.warning
+                                      : AppColors.accent),
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -278,12 +280,12 @@ class _BudgetPageState extends State<BudgetPage> {
                             children: [
                               Text('Spent: RM ${spent.toStringAsFixed(2)}',
                                   style: TextStyle(
-                                      fontSize: 12, color: Colors.grey[700])),
+                                      fontSize: 12, color: AppColors.textMuted)),
                               Text('Limit: RM ${limit.toStringAsFixed(2)}',
                                   style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold,
-                                      color: Colors.grey[800])),
+                                      color: AppColors.text)),
                             ],
                           ),
                         ],
@@ -293,8 +295,8 @@ class _BudgetPageState extends State<BudgetPage> {
                 ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _addOrEdit(),
-        backgroundColor: const Color(0xFF00796B),
-        child: const Icon(Icons.add, color: Colors.white),
+        backgroundColor: AppColors.accent,
+        child: const Icon(Icons.add, color: AppColors.onAccent),
       ),
     );
   }

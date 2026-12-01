@@ -5,6 +5,7 @@ import '../models/category_data.dart';
 import '../models/database_helper.dart';
 import '../models/wallet_state.dart';
 import '../widgets/wallet_card.dart';
+import '../theme/app_theme.dart';
 
 /// Remembers, per logged-in user, whether the first-wallet setup was done.
 class WalletSetup {
@@ -154,7 +155,7 @@ class _WalletEditorPageState extends State<WalletEditorPage> {
 
     final design = designByKey(_design);
     final chip = _design == 'custom'
-        ? (bank?.color ?? const Color(0xFF00796B))
+        ? (bank?.color ?? AppColors.accent)
         : design.swatch;
 
     final data = <String, dynamic>{
@@ -224,7 +225,7 @@ class _WalletEditorPageState extends State<WalletEditorPage> {
         : _nameCtrl.text.trim();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: AppColors.bg,
       appBar: isSetup
           ? null
           : AppBar(
@@ -250,7 +251,7 @@ class _WalletEditorPageState extends State<WalletEditorPage> {
               const SizedBox(height: 6),
               Text(
                 'Your main account for everyday spending. You can edit it or add more later.',
-                style: TextStyle(color: Colors.grey.shade600, height: 1.4),
+                style: TextStyle(color: AppColors.textMuted, height: 1.4),
               ),
               const SizedBox(height: 20),
             ],
@@ -279,7 +280,7 @@ class _WalletEditorPageState extends State<WalletEditorPage> {
                       _type == 'ewallet'
                           ? 'E-wallet (optional)'
                           : 'Bank (optional)',
-                      style: TextStyle(color: Colors.grey.shade600),
+                      style: TextStyle(color: AppColors.textMuted),
                     ),
                     const SizedBox(height: 8),
                     _bankPicker(),
@@ -325,7 +326,7 @@ class _WalletEditorPageState extends State<WalletEditorPage> {
               height: 54,
               child: FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF00796B),
+                  backgroundColor: AppColors.accent,
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16)),
                 ),
@@ -335,7 +336,7 @@ class _WalletEditorPageState extends State<WalletEditorPage> {
                         width: 22,
                         height: 22,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
+                            strokeWidth: 2, color: AppColors.onAccent),
                       )
                     : Text(
                         isSetup ? 'Start using SmartCermat' : 'Save wallet',
@@ -356,9 +357,10 @@ class _WalletEditorPageState extends State<WalletEditorPage> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
+        
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppColors.border),
       ),
       child: child,
     );
@@ -371,7 +373,7 @@ class _WalletEditorPageState extends State<WalletEditorPage> {
       hintText: hint,
       prefixText: prefix,
       filled: true,
-      fillColor: const Color(0xFFF6F6F6),
+      fillColor: AppColors.surfaceHigh,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide.none,
@@ -383,7 +385,7 @@ class _WalletEditorPageState extends State<WalletEditorPage> {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFF3F3F3),
+        color: AppColors.surfaceHigh,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -395,7 +397,7 @@ class _WalletEditorPageState extends State<WalletEditorPage> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   decoration: BoxDecoration(
-                    color: _type == t.$1 ? Colors.white : Colors.transparent,
+                    color: _type == t.$1 ? AppColors.surfaceTop : Colors.transparent,
                     borderRadius: BorderRadius.circular(10),
                     boxShadow: _type == t.$1
                         ? [
@@ -414,7 +416,7 @@ class _WalletEditorPageState extends State<WalletEditorPage> {
                       fontSize: 12,
                       fontWeight:
                           _type == t.$1 ? FontWeight.w700 : FontWeight.w500,
-                      color: _type == t.$1 ? Colors.black : Colors.grey,
+                      color: _type == t.$1 ? Colors.black : AppColors.textMuted,
                     ),
                   ),
                 ),
@@ -438,11 +440,11 @@ class _WalletEditorPageState extends State<WalletEditorPage> {
                 margin: const EdgeInsets.only(right: 10),
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF6F6F6),
+                  color: AppColors.surfaceHigh,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: _bank == b.key
-                        ? const Color(0xFF00796B)
+                        ? AppColors.accent
                         : Colors.transparent,
                     width: 2,
                   ),

@@ -6,8 +6,9 @@ import '../models/wallet_state.dart';
 import '../services/loan_reminders.dart';
 import 'loan_calculator_page.dart';
 import 'loan_editor_sheet.dart';
+import '../theme/app_theme.dart';
 
-const _brand = Color(0xFF00796B);
+const _brand = AppColors.accent;
 const _months = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
@@ -65,7 +66,7 @@ class _LoansPageState extends State<LoansPage> {
               child: const Text('Cancel')),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Delete', style: TextStyle(color: Colors.red))),
+              child: const Text('Delete', style: TextStyle(color: AppColors.danger))),
         ],
       ),
     );
@@ -176,8 +177,8 @@ class _LoansPageState extends State<LoansPage> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(),
-        backgroundColor: const Color(0xFF161618),
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.accent,
+        foregroundColor: AppColors.onAccent,
         icon: const Icon(Icons.add),
         label: const Text('Add plan'),
       ),
@@ -202,7 +203,7 @@ class _LoansPageState extends State<LoansPage> {
                         child: Text('Finished',
                             style: TextStyle(
                                 fontWeight: FontWeight.w700,
-                                color: Colors.grey.shade700)),
+                                color: AppColors.textMuted)),
                       ),
                       for (final l in finished) _loanCard(l, now),
                     ],
@@ -218,7 +219,7 @@ class _LoansPageState extends State<LoansPage> {
       padding: const EdgeInsets.fromLTRB(24, 60, 24, 0),
       child: Column(
         children: [
-          Icon(Icons.event_repeat, size: 56, color: Colors.grey.shade400),
+          Icon(Icons.event_repeat, size: 56, color: AppColors.textFaint),
           const SizedBox(height: 14),
           const Text('No plans yet',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
@@ -227,7 +228,7 @@ class _LoansPageState extends State<LoansPage> {
             'Track Atome, SPayLater, Grab PayLater and bank financing here. '
             'We will remind you before each payment is due.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.grey.shade600),
+            style: TextStyle(color: AppColors.textMuted),
           ),
           const SizedBox(height: 18),
           FilledButton.icon(
@@ -247,7 +248,9 @@ class _LoansPageState extends State<LoansPage> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFF161618),
+        gradient: AppColors.hero,
+        border: Border.all(color: AppColors.accent.withValues(alpha: 0.4)),
+        boxShadow: AppColors.glow(AppColors.accent, 0.18),
         borderRadius: BorderRadius.circular(22),
       ),
       child: Column(
@@ -278,10 +281,10 @@ class _LoansPageState extends State<LoansPage> {
                 minHeight: 8,
                 backgroundColor: Colors.white24,
                 color: ratio > 0.35
-                    ? Colors.redAccent
+                    ? AppColors.danger
                     : ratio >= 0.20
-                        ? Colors.amber
-                        : Colors.greenAccent,
+                        ? AppColors.warning
+                        : AppColors.success,
               ),
             ),
             const SizedBox(height: 6),
@@ -299,9 +302,9 @@ class _LoansPageState extends State<LoansPage> {
 
   Widget _warningRow(LoanWarning w) {
     final (icon, color) = switch (w.level) {
-      WarningLevel.high => (Icons.error_outline, Colors.redAccent),
-      WarningLevel.watch => (Icons.warning_amber_rounded, Colors.amber),
-      WarningLevel.info => (Icons.info_outline, Colors.lightBlueAccent),
+      WarningLevel.high => (Icons.error_outline, AppColors.danger),
+      WarningLevel.watch => (Icons.warning_amber_rounded, AppColors.warning),
+      WarningLevel.info => (Icons.info_outline, AppColors.accent2),
     };
     return Padding(
       padding: const EdgeInsets.only(top: 6),
@@ -328,12 +331,12 @@ class _LoansPageState extends State<LoansPage> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
       decoration: BoxDecoration(
-        color: done ? Colors.grey.shade100 : Colors.white,
+        color: done ? AppColors.surfaceHigh : AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
             color: status == LoanStatus.overdue
-                ? Colors.red.shade200
-                : Colors.grey.shade200),
+                ? AppColors.danger
+                : AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -355,7 +358,7 @@ class _LoansPageState extends State<LoansPage> {
               ),
               const Spacer(),
               PopupMenuButton<String>(
-                icon: Icon(Icons.more_vert, color: Colors.grey.shade600),
+                icon: Icon(Icons.more_vert, color: AppColors.textMuted),
                 onSelected: (v) => v == 'edit' ? _edit(l) : _delete(l),
                 itemBuilder: (_) => const [
                   PopupMenuItem(value: 'edit', child: Text('Edit')),
@@ -396,7 +399,7 @@ class _LoansPageState extends State<LoansPage> {
                             fontSize: 16, fontWeight: FontWeight.w800)),
                     Text('per month',
                         style: TextStyle(
-                            fontSize: 11, color: Colors.grey.shade600)),
+                            fontSize: 11, color: AppColors.textMuted)),
                   ],
                 ),
               ],
@@ -410,8 +413,8 @@ class _LoansPageState extends State<LoansPage> {
               child: LinearProgressIndicator(
                 value: l.progress.clamp(0.0, 1.0),
                 minHeight: 7,
-                backgroundColor: Colors.grey.shade200,
-                color: done ? Colors.grey : _brand,
+                backgroundColor: AppColors.border,
+                color: done ? AppColors.textMuted : _brand,
               ),
             ),
           ),
@@ -427,7 +430,7 @@ class _LoansPageState extends State<LoansPage> {
                         : '${l.paidInstallments} of ${l.totalInstallments} paid'
                             ' · ${_rm(l.remainingAmount)} left',
                     style:
-                        TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                        TextStyle(fontSize: 12, color: AppColors.textMuted),
                   ),
                 ),
                 if (!done)
@@ -451,19 +454,19 @@ class _LoansPageState extends State<LoansPage> {
     final days = l.daysUntilDue(now);
     switch (s) {
       case LoanStatus.completed:
-        return ('Fully paid', Colors.grey.shade600);
+        return ('Fully paid', AppColors.textMuted);
       case LoanStatus.overdue:
         final n = -(days ?? 0);
-        return ('Overdue by $n day${n == 1 ? '' : 's'}', Colors.red.shade700);
+        return ('Overdue by $n day${n == 1 ? '' : 's'}', AppColors.danger);
       case LoanStatus.dueSoon:
         final text = days == 0
             ? 'Due today'
             : days == 1
                 ? 'Due tomorrow'
                 : 'Due in $days days';
-        return (text, Colors.orange.shade800);
+        return (text, AppColors.warning);
       case LoanStatus.upcoming:
-        return ('Next payment ${_date(l.nextDueDate!)}', Colors.grey.shade700);
+        return ('Next payment ${_date(l.nextDueDate!)}', AppColors.textMuted);
     }
   }
 }

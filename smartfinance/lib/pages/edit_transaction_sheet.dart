@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/database_helper.dart';
 import '../widgets/receipt_view.dart';
 import '../widgets/transaction_form.dart';
+import '../theme/app_theme.dart';
 
 class EditTransactionSheet extends StatelessWidget {
   final Map<String, dynamic> tx;
@@ -22,7 +23,7 @@ class EditTransactionSheet extends StatelessWidget {
           TextButton(
               onPressed: () => Navigator.pop(dialogCtx, true),
               child: const Text('Delete',
-                  style: TextStyle(color: Colors.red))),
+                  style: TextStyle(color: AppColors.danger))),
         ],
       ),
     );
@@ -60,7 +61,7 @@ class EditTransactionSheet extends StatelessWidget {
                 ),
                 IconButton(
                   tooltip: 'Delete transaction',
-                  icon: const Icon(Icons.delete_outline, color: Colors.red),
+                  icon: const Icon(Icons.delete_outline, color: AppColors.danger),
                   onPressed: () => _delete(context),
                 ),
               ],
@@ -90,9 +91,9 @@ class EditTransactionSheet extends StatelessWidget {
               width: double.infinity,
               child: TextButton.icon(
                 onPressed: () => _delete(context),
-                icon: const Icon(Icons.delete_forever, color: Colors.red),
+                icon: const Icon(Icons.delete_forever, color: AppColors.danger),
                 label: const Text('Delete this transaction',
-                    style: TextStyle(color: Colors.red)),
+                    style: TextStyle(color: AppColors.danger)),
               ),
             ),
           ],

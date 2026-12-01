@@ -6,10 +6,11 @@ import '../models/database_helper.dart';
 import '../models/category_data.dart';
 import '../models/wallet_state.dart';
 import '../widgets/wallet_selector.dart';
+import '../theme/app_theme.dart';
 
-const _brand = Color(0xFF00796B);
-final _creditColor = Colors.green.shade600;
-final _debitColor = Colors.red.shade400;
+const _brand = AppColors.accent;
+final _creditColor = AppColors.success;
+final _debitColor = AppColors.danger;
 
 const _monthNames = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -286,7 +287,7 @@ class InsightsPageState extends State<InsightsPage> {
                                 child: Text(
                                   'No transactions in ${_period.label}\nfor ${ws.activeWalletName}.',
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(color: Colors.grey[600]),
+                                  style: TextStyle(color: AppColors.textMuted),
                                 ),
                               ),
                             ]
@@ -315,7 +316,7 @@ class InsightsPageState extends State<InsightsPage> {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.grey.shade200,
+        color: AppColors.surfaceHigh,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -328,7 +329,7 @@ class InsightsPageState extends State<InsightsPage> {
                 duration: const Duration(milliseconds: 180),
                 padding: const EdgeInsets.symmetric(vertical: 9),
                 decoration: BoxDecoration(
-                  color: sel ? Colors.white : Colors.transparent,
+                  color: sel ? AppColors.surfaceTop : Colors.transparent,
                   borderRadius: BorderRadius.circular(10),
                   boxShadow: sel
                       ? [
@@ -345,7 +346,7 @@ class InsightsPageState extends State<InsightsPage> {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: sel ? FontWeight.w600 : FontWeight.w500,
-                    color: sel ? _brand : Colors.grey[700],
+                    color: sel ? _brand : AppColors.textMuted,
                   ),
                 ),
               ),
@@ -406,11 +407,12 @@ class InsightsPageState extends State<InsightsPage> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-              color: Colors.grey.shade200,
+              color: AppColors.border,
               blurRadius: 8,
               offset: const Offset(0, 2))
         ],
@@ -424,7 +426,7 @@ class InsightsPageState extends State<InsightsPage> {
           if (subtitle != null) ...[
             const SizedBox(height: 2),
             Text(subtitle,
-                style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
           ],
           const SizedBox(height: 14),
           child,
@@ -452,10 +454,12 @@ class InsightsPageState extends State<InsightsPage> {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF00796B), Color(0xFF004D40)],
+          colors: [Color(0xFF0C6B73), Color(0xFF0A2540)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
+        border: Border.all(color: AppColors.accent.withValues(alpha: 0.4)),
+        boxShadow: AppColors.glow(AppColors.accent, 0.18),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -598,7 +602,7 @@ class InsightsPageState extends State<InsightsPage> {
                 borderData: FlBorderData(show: false),
                 barTouchData: BarTouchData(
                   touchTooltipData: BarTouchTooltipData(
-                    getTooltipColor: (_) => Colors.black87,
+                    getTooltipColor: (_) => AppColors.surfaceTop,
                     getTooltipItem: (group, gi, rod, ri) => BarTooltipItem(
                       '${labels[group.x]}\n${ri == 0 ? 'In' : 'Out'}: ${_rm(rod.toY)}',
                       const TextStyle(color: Colors.white, fontSize: 11),
@@ -654,7 +658,7 @@ class InsightsPageState extends State<InsightsPage> {
             borderData: FlBorderData(show: false),
             barTouchData: BarTouchData(
               touchTooltipData: BarTouchTooltipData(
-                getTooltipColor: (_) => Colors.black87,
+                getTooltipColor: (_) => AppColors.surfaceTop,
                 getTooltipItem: (group, gi, rod, ri) => BarTooltipItem(
                   '${_dayNames[group.x]}: ${_rm(rod.toY)}',
                   const TextStyle(color: Colors.white, fontSize: 11),
@@ -697,7 +701,7 @@ class InsightsPageState extends State<InsightsPage> {
               padding: const EdgeInsets.symmetric(vertical: 24),
               child: Text(
                   'No ${isExp ? 'debit' : 'credit'} transactions in this period.',
-                  style: TextStyle(color: Colors.grey[600])),
+                  style: TextStyle(color: AppColors.textMuted)),
             )
           else ...[
             SizedBox(
@@ -725,7 +729,7 @@ class InsightsPageState extends State<InsightsPage> {
                     children: [
                       Text(isExp ? 'Total out' : 'Total in',
                           style:
-                              TextStyle(color: Colors.grey[600], fontSize: 11)),
+                              TextStyle(color: AppColors.textMuted, fontSize: 11)),
                       Text(_rm(total),
                           style: const TextStyle(
                               fontWeight: FontWeight.bold, fontSize: 14)),
@@ -776,7 +780,7 @@ class InsightsPageState extends State<InsightsPage> {
                                     value: pct,
                                     minHeight: 6,
                                     color: c.color,
-                                    backgroundColor: Colors.grey.shade100,
+                                    backgroundColor: AppColors.surfaceHigh,
                                   ),
                                 ),
                               ),
@@ -787,7 +791,7 @@ class InsightsPageState extends State<InsightsPage> {
                                     '${(pct * 100).toStringAsFixed(0)}%',
                                     textAlign: TextAlign.right,
                                     style: TextStyle(
-                                        color: Colors.grey[600],
+                                        color: AppColors.textMuted,
                                         fontSize: 11)),
                               ),
                             ],
@@ -830,7 +834,7 @@ class InsightsPageState extends State<InsightsPage> {
           reservedSize: 34,
           interval: maxY / 4,
           getTitlesWidget: (v, meta) => Text(_compact(v),
-              style: TextStyle(color: Colors.grey[500], fontSize: 10)),
+              style: TextStyle(color: AppColors.textFaint, fontSize: 10)),
         ),
       ),
       bottomTitles: AxisTitles(
@@ -844,7 +848,7 @@ class InsightsPageState extends State<InsightsPage> {
               padding: const EdgeInsets.only(top: 6),
               child: Text(labels[i],
                   style:
-                      TextStyle(color: Colors.grey[600], fontSize: bottomFont)),
+                      TextStyle(color: AppColors.textMuted, fontSize: bottomFont)),
             );
           },
         ),
@@ -857,7 +861,7 @@ class InsightsPageState extends State<InsightsPage> {
         drawVerticalLine: false,
         horizontalInterval: maxY / 4,
         getDrawingHorizontalLine: (_) =>
-            FlLine(color: Colors.grey.shade200, strokeWidth: 1),
+            FlLine(color: AppColors.border, strokeWidth: 1),
       );
 
   Widget _legendDot(Color c, String label) => Row(

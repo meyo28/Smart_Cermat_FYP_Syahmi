@@ -14,6 +14,7 @@ import 'goal_page.dart';
 import 'wallets_page.dart';
 import '../main.dart';
 import 'loan_calculator_page.dart';
+import '../theme/app_theme.dart';
 
 class MorePage extends StatefulWidget {
   const MorePage({super.key});
@@ -81,7 +82,7 @@ class MorePageState extends State<MorePage> {
               final isCurrent = m.year == now.year && m.month == now.month;
               return ListTile(
                 leading: const Icon(Icons.calendar_month,
-                    color: Color(0xFF00796B)),
+                    color: AppColors.accent),
                 title: Text(label,
                     style: const TextStyle(fontWeight: FontWeight.w500)),
                 trailing: isCurrent
@@ -89,12 +90,12 @@ class MorePageState extends State<MorePage> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
-                            color: const Color(0xFFE0F2F1),
+                            color: AppColors.accentSoft,
                             borderRadius: BorderRadius.circular(6)),
                         child: const Text('CURRENT',
                             style: TextStyle(
                                 fontSize: 9,
-                                color: Color(0xFF00796B),
+                                color: AppColors.accent,
                                 fontWeight: FontWeight.bold)),
                       )
                     : null,
@@ -256,7 +257,7 @@ class MorePageState extends State<MorePage> {
               child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx, true),
-            child: const Text('Log Out', style: TextStyle(color: Colors.red)),
+            child: const Text('Log Out', style: TextStyle(color: AppColors.danger)),
           ),
         ],
       ),
@@ -310,7 +311,7 @@ class MorePageState extends State<MorePage> {
                             ? 'Monthly income · RM${income.toStringAsFixed(0)}'
                             : 'Set your monthly income',
                         style: TextStyle(
-                            color: Colors.grey[600], fontSize: 12)),
+                            color: AppColors.textMuted, fontSize: 12)),
                   ],
                 ),
               ),
@@ -403,14 +404,16 @@ class MorePageState extends State<MorePage> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-          color: Colors.white, borderRadius: BorderRadius.circular(12)),
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border)),
       child: ListTile(
-        leading: Icon(icon, color: const Color(0xFF00796B)),
+        leading: Icon(icon, color: AppColors.accent),
         title: Text(title,
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
         subtitle: Text(subtitle,
-            style: TextStyle(fontSize: 12, color: Colors.grey[600])),
-        trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+            style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
+        trailing: const Icon(Icons.chevron_right, color: AppColors.textMuted),
         onTap: onTap,
       ),
     );

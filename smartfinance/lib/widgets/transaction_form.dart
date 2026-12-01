@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/category_data.dart';
 import '../models/database_helper.dart';
+import '../theme/app_theme.dart';
 
 class TransactionForm extends StatefulWidget {
   final Map<String, dynamic>? initial;
@@ -134,10 +135,10 @@ class _TransactionFormState extends State<TransactionForm> {
           Row(
             children: [
               _modeButton('Expense', Icons.remove_circle_outline, !_isIncome,
-                  const Color(0xFFF44336), () => _switchMode(false)),
+                  AppColors.danger, () => _switchMode(false)),
               const SizedBox(width: 10),
               _modeButton('Income', Icons.add_circle_outline, _isIncome,
-                  const Color(0xFF4CAF50), () => _switchMode(true)),
+                  AppColors.success, () => _switchMode(true)),
             ],
           ),
           const SizedBox(height: 16),
@@ -180,14 +181,14 @@ class _TransactionFormState extends State<TransactionForm> {
                   avatar: Icon(m.icon,
                       size: 18,
                       color: _method == m.key
-                          ? Colors.white
-                          : Colors.grey.shade700),
+                          ? AppColors.onAccent
+                          : AppColors.textMuted),
                   label: Text(m.label),
                   selected: _method == m.key,
                   showCheckmark: false,
-                  selectedColor: const Color(0xFF00796B),
+                  selectedColor: AppColors.accent,
                   labelStyle: TextStyle(
-                      color: _method == m.key ? Colors.white : Colors.black87),
+                      color: _method == m.key ? AppColors.onAccent : AppColors.text),
                   // Tapping the chosen one again clears it.
                   onSelected: (_) => setState(
                       () => _method = _method == m.key ? null : m.key),
@@ -250,9 +251,9 @@ class _TransactionFormState extends State<TransactionForm> {
                 onTap: () => setState(() => _category = c.name),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: selected ? c.color.withValues(alpha: 0.12) : Colors.white,
+                    color: selected ? c.color.withValues(alpha: 0.16) : AppColors.surfaceHigh,
                     border: Border.all(
-                      color: selected ? c.color : Colors.grey.shade300,
+                      color: selected ? c.color : AppColors.border,
                       width: selected ? 2 : 1,
                     ),
                     borderRadius: BorderRadius.circular(12),
@@ -260,7 +261,7 @@ class _TransactionFormState extends State<TransactionForm> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(c.icon, color: selected ? c.color : Colors.grey.shade600),
+                      Icon(c.icon, color: selected ? c.color : AppColors.textMuted),
                       const SizedBox(height: 4),
                       Text(c.name,
                           textAlign: TextAlign.center,
@@ -269,7 +270,7 @@ class _TransactionFormState extends State<TransactionForm> {
                               fontWeight:
                                   selected ? FontWeight.bold : FontWeight.normal,
                               color:
-                                  selected ? c.color : Colors.grey.shade700)),
+                                  selected ? c.color : AppColors.textMuted)),
                     ],
                   ),
                 ),
@@ -307,11 +308,11 @@ class _TransactionFormState extends State<TransactionForm> {
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor:
-                    _isIncome ? const Color(0xFF4CAF50) : const Color(0xFF00796B),
+                    _isIncome ? AppColors.success : AppColors.accent,
               ),
               onPressed: _submit,
               child: const Text('Save Transaction',
-                  style: TextStyle(color: Colors.white, fontSize: 16)),
+                  style: TextStyle(color: AppColors.onAccent, fontSize: 16)),
             ),
           ),
           const SizedBox(height: 12),
@@ -329,19 +330,19 @@ class _TransactionFormState extends State<TransactionForm> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: selected ? color : Colors.grey.shade100,
+            color: selected ? color : AppColors.surfaceHigh,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon,
-                  color: selected ? Colors.white : Colors.grey.shade700,
+                  color: selected ? AppColors.onAccent : AppColors.textMuted,
                   size: 18),
               const SizedBox(width: 6),
               Text(label,
                   style: TextStyle(
-                      color: selected ? Colors.white : Colors.grey.shade700,
+                      color: selected ? AppColors.onAccent : AppColors.textMuted,
                       fontWeight: FontWeight.bold)),
             ],
           ),

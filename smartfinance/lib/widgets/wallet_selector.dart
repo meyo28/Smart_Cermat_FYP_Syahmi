@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import 'package:provider/provider.dart';
 import '../models/wallet_state.dart';    
 import '../models/category_data.dart';   
@@ -50,24 +51,28 @@ class WalletSelector extends StatelessWidget {
     required VoidCallback onTap,
     required Color color,
   }) {
+    // Readable text on whatever colour the wallet is: dark on bright (yellow),
+    // white on dark.
+    final onColor =
+        color.computeLuminance() > 0.5 ? AppColors.onAccent : Colors.white;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         margin: const EdgeInsets.only(right: 10),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? color : Colors.white,
+          color: selected ? color : AppColors.surfaceHigh,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: color.withValues(alpha: 0.5)),
         ),
         child: Row(
           children: [
-            Icon(icon, size: 16, color: selected ? Colors.white : color),
+            Icon(icon, size: 16, color: selected ? onColor : color),
             const SizedBox(width: 6),
             Text(
               label,
               style: TextStyle(
-                color: selected ? Colors.white : color,
+                color: selected ? onColor : color,
                 fontWeight: FontWeight.bold,
                 fontSize: 12,
               ),

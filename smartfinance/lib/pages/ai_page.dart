@@ -4,6 +4,7 @@ import '../models/database_helper.dart';
 import '../models/loan.dart';
 import '../models/wallet_state.dart';
 import '../services/gemini_service.dart';
+import '../theme/app_theme.dart';
 
 class AIPage extends StatefulWidget {
   const AIPage({super.key});
@@ -141,12 +142,18 @@ class _AIPageState extends State<AIPage> {
           if (!_configured)
             Container(
               width: double.infinity,
-              color: Colors.orange.shade100,
+              decoration: BoxDecoration(
+                color: AppColors.warning.withValues(alpha: 0.12),
+                border: Border(
+                  bottom: BorderSide(
+                      color: AppColors.warning.withValues(alpha: 0.4)),
+                ),
+              ),
               padding: const EdgeInsets.all(10),
               child: const Text(
                   '⚠️ GEMINI_API_KEY not set. AI features will fail. '
                   'Run with --dart-define=GEMINI_API_KEY=...',
-                  style: TextStyle(fontSize: 12)),
+                  style: TextStyle(fontSize: 12, color: AppColors.warning)),
             ),
           Expanded(
             child: ListView.builder(
@@ -185,7 +192,7 @@ class _AIPageState extends State<AIPage> {
                     decoration: InputDecoration(
                       hintText: 'Ask anything...',
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: AppColors.surfaceHigh,
                       border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(30),
                           borderSide: BorderSide.none),
@@ -197,10 +204,10 @@ class _AIPageState extends State<AIPage> {
                 ),
                 const SizedBox(width: 10),
                 CircleAvatar(
-                  backgroundColor: const Color(0xFF00796B),
+                  backgroundColor: AppColors.accent,
                   child: IconButton(
                       icon: const Icon(Icons.send,
-                          color: Colors.white, size: 20),
+                          color: AppColors.onAccent, size: 20),
                       onPressed: _sendMessage),
                 )
               ],
@@ -222,12 +229,15 @@ class _AIPageState extends State<AIPage> {
             margin: const EdgeInsets.only(bottom: 5),
             padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
-              color: isUser ? const Color(0xFF00796B) : Colors.white,
+              color: isUser ? AppColors.accent : AppColors.surface,
+              border: isUser
+                  ? null
+                  : Border.all(color: AppColors.border),
               borderRadius: BorderRadius.circular(15),
             ),
             child: Text(msg['text'],
                 style: TextStyle(
-                    color: isUser ? Colors.white : Colors.black87)),
+                    color: isUser ? AppColors.onAccent : AppColors.text)),
           ),
           if (!isUser && msg['dataUsed'] != null)
             TextButton.icon(
@@ -250,13 +260,13 @@ class _AIPageState extends State<AIPage> {
         margin: const EdgeInsets.only(right: 10),
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
         decoration: BoxDecoration(
-          border: Border.all(color: const Color(0xFF00796B)),
+          border: Border.all(color: AppColors.accent),
           borderRadius: BorderRadius.circular(20),
-          color: const Color(0xFFE0F2F1),
+          color: AppColors.accentSoft,
         ),
         child: Text(text,
             style: const TextStyle(
-                color: Color(0xFF00796B), fontWeight: FontWeight.w500)),
+                color: AppColors.accent, fontWeight: FontWeight.w500)),
       ),
     );
   }

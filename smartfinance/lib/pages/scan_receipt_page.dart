@@ -8,8 +8,9 @@ import '../models/database_helper.dart';
 import '../models/wallet_state.dart';
 import '../widgets/receipt_view.dart';
 import '../widgets/transaction_form.dart';
+import '../theme/app_theme.dart';
 
-const _brand = Color(0xFF00796B);
+const _brand = AppColors.accent;
 
 enum _ScanStatus { idle, scanning, success, failed }
 
@@ -144,7 +145,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
               _image == null
                   ? 'Scan a receipt to fill these in, or type them yourself.'
                   : 'The receipt photo will be saved with this transaction.',
-              style: TextStyle(color: Colors.grey[600], fontSize: 12),
+              style: TextStyle(color: AppColors.textMuted, fontSize: 12),
             ),
             const SizedBox(height: 12),
             AbsorbPointer(
@@ -196,7 +197,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
                   style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
               const SizedBox(height: 4),
               Text('AI reads the shop, amount and category',
-                  style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
             ],
           ),
         ),
@@ -277,7 +278,7 @@ class _ScanReceiptPageState extends State<ScanReceiptPage> {
         );
       case _ScanStatus.failed:
         return _banner(
-          color: Colors.orange.shade800,
+          color: AppColors.warning,
           icon: Icons.error_outline,
           text: "Couldn't read this receipt. Retry, or enter the details "
               'yourself. The photo will still be saved.',

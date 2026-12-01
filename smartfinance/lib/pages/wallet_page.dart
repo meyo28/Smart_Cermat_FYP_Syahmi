@@ -5,8 +5,9 @@ import '../models/category_data.dart';
 import '../models/wallet_state.dart';
 import '../widgets/wallet_selector.dart';
 import 'edit_transaction_sheet.dart';
+import '../theme/app_theme.dart';
 
-const _brand = Color(0xFF00796B);
+const _brand = AppColors.accent;
 
 // =============================================================================
 // Filter model
@@ -221,7 +222,7 @@ class WalletPageState extends State<WalletPage> {
     final res = await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -234,7 +235,7 @@ class WalletPageState extends State<WalletPage> {
     final res = await showModalBottomSheet<TxFilter>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -286,7 +287,7 @@ class WalletPageState extends State<WalletPage> {
                 children: [
                   Text(
                     '${visible.length} of ${_transactions.length} transactions',
-                    style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                   ),
                   const Spacer(),
                   GestureDetector(
@@ -318,7 +319,7 @@ class WalletPageState extends State<WalletPage> {
                                 _transactions.isEmpty
                                     ? "No transactions in this wallet."
                                     : "No transactions match your search or filters.",
-                                style: TextStyle(color: Colors.grey[600]),
+                                style: TextStyle(color: AppColors.textMuted),
                               ),
                             ),
                           ],
@@ -354,15 +355,15 @@ class WalletPageState extends State<WalletPage> {
               ),
         isDense: true,
         filled: true,
-        fillColor: Colors.white,
+        fillColor: AppColors.surfaceHigh,
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: Colors.grey.shade200),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: Colors.grey.shade200),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -381,10 +382,10 @@ class WalletPageState extends State<WalletPage> {
       backgroundColor: _brand,
       offset: const Offset(-2, 2),
       child: Material(
-        color: active ? _brand.withValues(alpha: 0.1) : Colors.white,
+        color: active ? _brand.withValues(alpha: 0.14) : AppColors.surfaceHigh,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: active ? _brand : Colors.grey.shade200),
+          side: BorderSide(color: active ? _brand : AppColors.border),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
@@ -393,7 +394,7 @@ class WalletPageState extends State<WalletPage> {
             width: 48,
             height: 48,
             child: Icon(Icons.tune,
-                color: active ? _brand : Colors.grey[700], size: 22),
+                color: active ? _brand : AppColors.textMuted, size: 22),
           ),
         ),
       ),
@@ -414,11 +415,12 @@ class WalletPageState extends State<WalletPage> {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
+          border: Border.all(color: AppColors.border),
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
-                color: Colors.grey.shade100,
+                color: AppColors.surfaceHigh,
                 blurRadius: 4,
                 offset: const Offset(0, 2))
           ],
@@ -462,7 +464,7 @@ class WalletPageState extends State<WalletPage> {
                       if (_hasReceipt(tx)) ...[
                         const SizedBox(width: 4),
                         Icon(Icons.receipt_long,
-                            size: 14, color: Colors.grey[500]),
+                            size: 14, color: AppColors.textFaint),
                       ],
                     ],
                   ),
@@ -473,7 +475,7 @@ class WalletPageState extends State<WalletPage> {
                       if (method != null) method.label,
                       if (date != null) _fmtDate(date),
                     ].join(' · '),
-                    style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                   ),
                 ],
               ),
@@ -482,7 +484,7 @@ class WalletPageState extends State<WalletPage> {
               "${isIncome ? '+' : '-'} RM ${amt.abs().toStringAsFixed(2)}",
               style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  color: isIncome ? Colors.green : Colors.red),
+                  color: isIncome ? AppColors.success : AppColors.danger),
             ),
           ],
         ),
@@ -602,7 +604,7 @@ class _FilterSheetState extends State<_FilterSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.grey.shade300,
+                color: AppColors.border,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -656,7 +658,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         child: Text('–',
-                            style: TextStyle(color: Colors.grey[600])),
+                            style: TextStyle(color: AppColors.textMuted)),
                       ),
                       Expanded(child: _amountField(_maxCtrl, 'Max', false)),
                     ],
@@ -672,13 +674,13 @@ class _FilterSheetState extends State<_FilterSheet> {
                       label: Text(c.name),
                       selected: sel,
                       avatar: Icon(c.icon,
-                          size: 16, color: sel ? Colors.white : c.color),
+                          size: 16, color: sel ? AppColors.onAccent : c.color),
                       showCheckmark: false,
                       selectedColor: _brand,
                       labelStyle: TextStyle(
-                          color: sel ? Colors.white : Colors.black87,
+                          color: sel ? AppColors.onAccent : AppColors.text,
                           fontSize: 13),
-                      backgroundColor: Colors.grey.shade100,
+                      backgroundColor: AppColors.surfaceHigh,
                       side: BorderSide.none,
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20)),
@@ -697,13 +699,13 @@ class _FilterSheetState extends State<_FilterSheet> {
                       label: Text(m.label),
                       selected: sel,
                       avatar: Icon(m.icon,
-                          size: 16, color: sel ? Colors.white : _brand),
+                          size: 16, color: sel ? AppColors.onAccent : _brand),
                       showCheckmark: false,
                       selectedColor: _brand,
                       labelStyle: TextStyle(
-                          color: sel ? Colors.white : Colors.black87,
+                          color: sel ? AppColors.onAccent : AppColors.text,
                           fontSize: 13),
-                      backgroundColor: Colors.grey.shade100,
+                      backgroundColor: AppColors.surfaceHigh,
                       side: BorderSide.none,
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20)),
@@ -718,9 +720,9 @@ class _FilterSheetState extends State<_FilterSheet> {
                   _section('Receipts'),
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade50,
+                      color: AppColors.surfaceHigh,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.grey.shade200),
+                      border: Border.all(color: AppColors.border),
                     ),
                     child: Column(
                       children: [
@@ -732,7 +734,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                           title: 'With receipt only',
                           subtitle: 'Transactions that have a receipt photo',
                         ),
-                        Divider(height: 1, color: Colors.grey.shade200),
+                        Divider(height: 1, color: AppColors.border),
                         _switchTile(
                           value: _f.scannedOnly,
                           onChanged: (v) =>
@@ -754,8 +756,8 @@ class _FilterSheetState extends State<_FilterSheet> {
               child: Container(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border(top: BorderSide(color: Colors.grey.shade200)),
+                  color: AppColors.surface,
+                  border: Border(top: BorderSide(color: AppColors.border)),
                 ),
                 child: SizedBox(
                   width: double.infinity,
@@ -763,7 +765,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                   child: FilledButton(
                     style: FilledButton.styleFrom(
                       backgroundColor: _brand,
-                      disabledBackgroundColor: Colors.grey.shade300,
+                      disabledBackgroundColor: AppColors.border,
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14)),
                     ),
@@ -794,7 +796,7 @@ class _FilterSheetState extends State<_FilterSheet> {
             style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: Colors.grey[700])),
+                color: AppColors.textMuted)),
       );
 
   Widget _switchTile({
@@ -828,11 +830,11 @@ class _FilterSheetState extends State<_FilterSheet> {
       avatar: icon == null
           ? null
           : Icon(icon,
-              size: 16, color: selected ? Colors.white : Colors.grey[700]),
+              size: 16, color: selected ? AppColors.onAccent : AppColors.textMuted),
       selectedColor: _brand,
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: AppColors.surfaceHigh,
       labelStyle: TextStyle(
-          color: selected ? Colors.white : Colors.black87, fontSize: 13),
+          color: selected ? AppColors.onAccent : AppColors.text, fontSize: 13),
       side: BorderSide.none,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     );
@@ -855,7 +857,7 @@ class _FilterSheetState extends State<_FilterSheet> {
         prefixText: 'RM ',
         isDense: true,
         filled: true,
-        fillColor: Colors.grey.shade100,
+        fillColor: AppColors.surfaceHigh,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         border: OutlineInputBorder(
@@ -869,7 +871,7 @@ class _FilterSheetState extends State<_FilterSheet> {
   Widget _dateTile() {
     final r = _f.dateRange;
     return Material(
-      color: Colors.grey.shade100,
+      color: AppColors.surfaceHigh,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -879,7 +881,7 @@ class _FilterSheetState extends State<_FilterSheet> {
           child: Row(
             children: [
               Icon(Icons.calendar_today_outlined,
-                  size: 18, color: r == null ? Colors.grey[700] : _brand),
+                  size: 18, color: r == null ? AppColors.textMuted : _brand),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -887,7 +889,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                       ? 'Any date'
                       : '${_fmtDate(r.start)} – ${_fmtDate(r.end)}',
                   style: TextStyle(
-                      color: r == null ? Colors.grey[700] : Colors.black87,
+                      color: r == null ? AppColors.textMuted : AppColors.text,
                       fontWeight:
                           r == null ? FontWeight.normal : FontWeight.w600),
                 ),
@@ -896,10 +898,10 @@ class _FilterSheetState extends State<_FilterSheet> {
                 GestureDetector(
                   onTap: () =>
                       setState(() => _f = _f.copyWith(dateRange: () => null)),
-                  child: Icon(Icons.close, size: 18, color: Colors.grey[700]),
+                  child: Icon(Icons.close, size: 18, color: AppColors.textMuted),
                 )
               else
-                Icon(Icons.chevron_right, color: Colors.grey[500]),
+                Icon(Icons.chevron_right, color: AppColors.textFaint),
             ],
           ),
         ),

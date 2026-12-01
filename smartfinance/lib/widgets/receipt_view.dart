@@ -1,7 +1,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 
-const _brand = Color(0xFF00796B);
+const _brand = AppColors.accent;
 
 /// A receipt preview card. Tap it to open [ReceiptViewerPage].
 /// Shows a "receipt missing" placeholder if the file no longer exists.
@@ -37,17 +38,17 @@ class ReceiptThumbnail extends StatelessWidget {
           width: double.infinity,
           child: !exists
               ? Container(
-                  color: Colors.grey.shade100,
+                  color: AppColors.surfaceHigh,
                   alignment: Alignment.center,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.broken_image_outlined,
-                          color: Colors.grey[500]),
+                          color: AppColors.textFaint),
                       const SizedBox(height: 4),
                       Text('Receipt image is missing',
                           style:
-                              TextStyle(color: Colors.grey[600], fontSize: 12)),
+                              TextStyle(color: AppColors.textMuted, fontSize: 12)),
                     ],
                   ),
                 )
@@ -65,7 +66,7 @@ class ReceiptThumbnail extends StatelessWidget {
                         gradient: LinearGradient(
                           begin: Alignment.center,
                           end: Alignment.bottomCenter,
-                          colors: [Colors.transparent, Colors.black54],
+                          colors: [Colors.transparent, AppColors.textMuted],
                         ),
                       ),
                     ),

@@ -4,6 +4,12 @@ An AI-powered personal finance app for Malaysian youth, built with Flutter for
 Android. Everything is stored on the phone, in a separate local database for
 each account.
 
+## Look
+
+A dark neon theme: near-black surfaces, glass-style cards and inputs, and
+teal/cyan accents. All colours live in `lib/theme/app_theme.dart` (`AppColors`);
+use those names instead of raw colours so new screens match.
+
 ## Features
 
 - **Profile**: your name, expected monthly income and a profile photo (take one

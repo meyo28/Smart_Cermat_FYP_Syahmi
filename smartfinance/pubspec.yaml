@@ -112,8 +112,12 @@ flutter_launcher_icons:
   adaptive_icon_foreground: "assets/images/app_logo.png"
 
 flutter_native_splash:
-  color: "#FFFFFF"
+  # Dark, to match the app (a white splash would flash before the dark UI).
+  color: "#070B11"
   image: assets/images/app_logo.png
+  # Android only: this app has no iOS or web build.
+  ios: false
+  web: false
   android_12:
-    color: "#FFFFFF"
+    color: "#070B11"
     image: assets/images/app_logo.png

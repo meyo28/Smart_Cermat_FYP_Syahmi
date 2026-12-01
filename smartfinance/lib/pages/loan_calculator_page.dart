@@ -1,8 +1,9 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../theme/app_theme.dart';
 
-const Color _teal = Color(0xFF00796B);
+const Color _teal = AppColors.accent;
 
 enum LoanType { car, home }
 
@@ -191,8 +192,8 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Loan Calculator'),
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
       body: ListView(
@@ -214,7 +215,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> {
             child: Column(
               children: [
                 Text('You pay every month',
-                    style: TextStyle(color: Colors.grey.shade600)),
+                    style: TextStyle(color: AppColors.textMuted)),
                 const SizedBox(height: 4),
                 FittedBox(
                   fit: BoxFit.scaleDown,
@@ -239,7 +240,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> {
             child: LinearProgressIndicator(
               value: res.total <= 0 ? 0 : (res.loan / res.total).clamp(0.0, 1.0),
               minHeight: 10,
-              backgroundColor: Colors.orange.shade200,
+              backgroundColor: AppColors.warning,
               valueColor: const AlwaysStoppedAnimation(_teal),
             ),
           ),
@@ -352,7 +353,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> {
                 _type == LoanType.car
                     ? 'Islamic car financing usually quotes a flat profit rate, so this uses the flat formula. Check your bank\'s offer letter for the exact terms.'
                     : 'Islamic home financing usually quotes an effective profit rate, so this uses the reducing formula. Check your bank\'s offer letter for the exact terms.',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                style: TextStyle(fontSize: 12, color: AppColors.textMuted),
               ),
             ),
           const SizedBox(height: 20),
@@ -428,7 +429,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> {
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
+                            strokeWidth: 2, color: AppColors.onAccent),
                       )
                     : const Icon(Icons.auto_awesome),
                 label: Text(_explaining ? 'Explaining...' : 'Explain This Loan'),
@@ -445,7 +446,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> {
           const SizedBox(height: 16),
           Text(
             'Estimates only. Your bank may add fees, insurance or a different rate.',
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            style: TextStyle(fontSize: 12, color: AppColors.textMuted),
           ),
         ],
       ),
@@ -460,14 +461,14 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> {
     late final Color color;
     late final String message;
     if (ratio <= 0.30) {
-      color = Colors.green.shade700;
+      color = AppColors.success;
       message = 'Comfortable. This instalment is about $pct% of your income.';
     } else if (ratio <= 0.40) {
-      color = Colors.orange.shade800;
+      color = AppColors.warning;
       message =
           'Tight. This instalment is about $pct% of your income, before your other debts and daily costs.';
     } else {
-      color = Colors.red.shade700;
+      color = AppColors.danger;
       message =
           'Risky. This instalment is about $pct% of your income, which leaves little room for other costs.';
     }
@@ -535,9 +536,10 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
+        
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppColors.border),
       ),
       child: child,
     );
@@ -547,7 +549,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> {
     return Column(
       crossAxisAlignment: align,
       children: [
-        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+        Text(label, style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
         const SizedBox(height: 2),
         Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
       ],
@@ -577,7 +579,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> {
           data: SliderTheme.of(context).copyWith(
             activeTrackColor: _teal,
             thumbColor: _teal,
-            inactiveTrackColor: Colors.grey.shade300,
+            inactiveTrackColor: AppColors.border,
           ),
           child: slider,
         ),
@@ -585,9 +587,9 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(minLabel,
-                style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
             Text(maxLabel,
-                style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
           ],
         ),
       ],
@@ -598,7 +600,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8F9FA),
+        color: AppColors.bg,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -610,7 +612,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> {
               style: const TextStyle(fontSize: 13)),
           const SizedBox(height: 2),
           Text('Interest ${_rm(r.interest)}',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+              style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
         ],
       ),
     );

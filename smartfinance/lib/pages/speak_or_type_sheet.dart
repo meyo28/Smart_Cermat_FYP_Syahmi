@@ -7,8 +7,9 @@ import '../models/database_helper.dart';
 import '../models/wallet_state.dart';
 import '../services/quick_entry.dart';
 import '../widgets/transaction_form.dart';
+import '../theme/app_theme.dart';
 
-const _brand = Color(0xFF00796B);
+const _brand = AppColors.accent;
 
 enum _QuickStatus { idle, listening, parsing, filledByAi, filledOffline, failed }
 
@@ -234,15 +235,15 @@ class _SpeakOrTypeSheetState extends State<SpeakOrTypeSheet> {
               const SizedBox(height: 18),
               Row(
                 children: [
-                  Expanded(child: Divider(color: Colors.grey.shade300)),
+                  Expanded(child: Divider(color: AppColors.border)),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: Text(
                       'check & save',
-                      style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                      style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                     ),
                   ),
-                  Expanded(child: Divider(color: Colors.grey.shade300)),
+                  Expanded(child: Divider(color: AppColors.border)),
                 ],
               ),
               const SizedBox(height: 14),
@@ -305,7 +306,7 @@ class _SpeakOrTypeSheetState extends State<SpeakOrTypeSheet> {
                         : 'e.g. makan nasi lemak 8 ringgit',
                     isDense: true,
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: AppColors.surfaceHigh,
                     contentPadding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 13),
                     border: OutlineInputBorder(
@@ -344,7 +345,7 @@ class _SpeakOrTypeSheetState extends State<SpeakOrTypeSheet> {
               style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
-                  color: sel ? Colors.white : Colors.grey[700])),
+                  color: sel ? AppColors.onAccent : AppColors.textMuted)),
         ),
       );
     }
@@ -354,9 +355,9 @@ class _SpeakOrTypeSheetState extends State<SpeakOrTypeSheet> {
       child: Container(
         padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surfaceHigh,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade300),
+          border: Border.all(color: AppColors.border),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -375,11 +376,11 @@ class _SpeakOrTypeSheetState extends State<SpeakOrTypeSheet> {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: listening
-            ? Colors.red.withValues(alpha: 0.15)
+            ? AppColors.danger.withValues(alpha: 0.15)
             : Colors.transparent,
       ),
       child: Material(
-        color: listening ? Colors.red : Colors.white,
+        color: listening ? AppColors.danger : AppColors.surfaceTop,
         shape: const CircleBorder(),
         elevation: listening ? 0 : 1,
         child: InkWell(
@@ -401,7 +402,7 @@ class _SpeakOrTypeSheetState extends State<SpeakOrTypeSheet> {
         !parsing &&
         _status != _QuickStatus.listening;
     return Material(
-      color: enabled ? _brand : Colors.grey.shade300,
+      color: enabled ? _brand : AppColors.border,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
@@ -413,9 +414,9 @@ class _SpeakOrTypeSheetState extends State<SpeakOrTypeSheet> {
               ? const Padding(
                   padding: EdgeInsets.all(13),
                   child: CircularProgressIndicator(
-                      strokeWidth: 2.5, color: Colors.white),
+                      strokeWidth: 2.5, color: AppColors.onAccent),
                 )
-              : const Icon(Icons.arrow_forward, color: Colors.white),
+              : const Icon(Icons.arrow_forward, color: AppColors.onAccent),
         ),
       ),
     );
@@ -425,12 +426,12 @@ class _SpeakOrTypeSheetState extends State<SpeakOrTypeSheet> {
     final (IconData? icon, Color color, String? text) = switch (_status) {
       _QuickStatus.idle => (
           null,
-          Colors.grey.shade600,
+          AppColors.textMuted,
           'Tap the mic and say it, or type it like a chat message.'
         ),
       _QuickStatus.listening => (
           Icons.graphic_eq,
-          Colors.red,
+          AppColors.danger,
           _useMalay
               ? 'Listening… cuba: "grab pergi kelas 12 ringgit"'
               : 'Listening… try: "lunch at mamak 9 ringgit"'
@@ -447,11 +448,11 @@ class _SpeakOrTypeSheetState extends State<SpeakOrTypeSheet> {
         ),
       _QuickStatus.filledOffline => (
           Icons.info_outline,
-          Colors.orange.shade800,
+          AppColors.warning,
           'AI is unavailable, so this is a basic guess. Check the category '
               'and title before saving.'
         ),
-      _QuickStatus.failed => (Icons.error_outline, Colors.red, _error),
+      _QuickStatus.failed => (Icons.error_outline, AppColors.danger, _error),
     };
     if (text == null) return const SizedBox.shrink();
 
