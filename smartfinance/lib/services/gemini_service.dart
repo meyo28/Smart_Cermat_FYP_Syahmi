@@ -216,9 +216,10 @@ Rules:
 - "date": YYYY-MM-DD. Work out relative words: semalam/yesterday, kelmarin/day before yesterday, "Isnin lepas"/"last Monday". Default to today.
 - "wallet": ${walletNames.isEmpty ? 'always null.' : 'if the note says how they paid and it matches one of these wallet names, return that exact name, else null: ${walletNames.join(', ')}.'}
 - "note": any extra detail worth keeping (e.g. who with, where), or "".
+- "paymentMethod": how it was paid or received, only if the note says so. One of: "cash" (cash, tunai), "qr" (QR, Touch 'n Go / TNG, GrabPay, ShopeePay, DuitNow, e-wallet), "card" (kad, debit, credit card), "transfer" (bank transfer, FPX, online banking, IBG). null if not mentioned.
 
 Reply with ONLY JSON:
-{"title": "...", "amount": 8.0, "type": "expense", "category": "Food", "date": "$today", "wallet": null, "note": ""}
+{"title": "...", "amount": 8.0, "type": "expense", "category": "Food", "date": "$today", "wallet": null, "note": "", "paymentMethod": null}
 ''';
 
     final body = jsonEncode({
@@ -256,7 +257,11 @@ Reply with ONLY JSON:
               now.hour, now.minute, now.second);
 
       final wallet = data['wallet']?.toString();
+      final method = data['paymentMethod']?.toString().toLowerCase();
       return {
+        'paymentMethod': const {'cash', 'qr', 'card', 'transfer'}.contains(method)
+            ? method
+            : null,
         'title': (data['title'] ?? '').toString().trim(),
         'amount': amount,
         'isIncome': isIncome,

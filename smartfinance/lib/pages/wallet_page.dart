@@ -35,6 +35,9 @@ class TxFilter {
   final double? maxAmount;
   final DateTimeRange? dateRange;
   final Set<String> categories;
+
+  /// Payment method keys (see [paymentMethods]). Empty = any, including none.
+  final Set<String> methods;
   final bool scannedOnly;
   final bool receiptOnly;
 
@@ -45,6 +48,7 @@ class TxFilter {
     this.maxAmount,
     this.dateRange,
     this.categories = const {},
+    this.methods = const {},
     this.scannedOnly = false,
     this.receiptOnly = false,
   });
@@ -55,6 +59,7 @@ class TxFilter {
       (minAmount != null || maxAmount != null ? 1 : 0) +
       (dateRange != null ? 1 : 0) +
       (categories.isNotEmpty ? 1 : 0) +
+      (methods.isNotEmpty ? 1 : 0) +
       (scannedOnly ? 1 : 0) +
       (receiptOnly ? 1 : 0);
 
@@ -65,6 +70,7 @@ class TxFilter {
     double? Function()? maxAmount,
     DateTimeRange? Function()? dateRange,
     Set<String>? categories,
+    Set<String>? methods,
     bool? scannedOnly,
     bool? receiptOnly,
   }) =>
@@ -75,6 +81,7 @@ class TxFilter {
         maxAmount: maxAmount != null ? maxAmount() : this.maxAmount,
         dateRange: dateRange != null ? dateRange() : this.dateRange,
         categories: categories ?? this.categories,
+        methods: methods ?? this.methods,
         scannedOnly: scannedOnly ?? this.scannedOnly,
         receiptOnly: receiptOnly ?? this.receiptOnly,
       );
@@ -90,7 +97,8 @@ class TxFilter {
 
       if (q.isNotEmpty) {
         final hay = '${tx['title'] ?? ''} ${tx['category'] ?? ''} '
-                '${tx['note'] ?? ''}'
+                '${tx['note'] ?? ''} '
+                '${getPaymentMethod(tx['paymentMethod']?.toString())?.label ?? ''}'
             .toLowerCase();
         if (!hay.contains(q)) return false;
       }
@@ -108,6 +116,10 @@ class TxFilter {
       }
       if (categories.isNotEmpty &&
           !categories.contains(tx['category']?.toString())) {
+        return false;
+      }
+      if (methods.isNotEmpty &&
+          !methods.contains(tx['paymentMethod']?.toString())) {
         return false;
       }
       if (scannedOnly && tx['isScanned'] != 1) return false;
@@ -391,6 +403,7 @@ class _WalletPageState extends State<WalletPage> {
     final catItem = getCategory(tx['category'] ?? '', income: isIncome);
     final date = _txDate(tx);
     final scanned = tx['isScanned'] == 1;
+    final method = getPaymentMethod(tx['paymentMethod']?.toString());
 
     return GestureDetector(
       onTap: () => _openEditSheet(tx),
@@ -454,6 +467,7 @@ class _WalletPageState extends State<WalletPage> {
                   Text(
                     [
                       tx['category'] ?? '',
+                      if (method != null) method.label,
                       if (date != null) _fmtDate(date),
                     ].join(' · '),
                     style: TextStyle(color: Colors.grey[600], fontSize: 12),
@@ -669,6 +683,31 @@ class _FilterSheetState extends State<_FilterSheet> {
                         final next = {..._f.categories};
                         v ? next.add(c.name) : next.remove(c.name);
                         _f = _f.copyWith(categories: next);
+                      }),
+                    );
+                  })),
+
+                  _section('Payment method'),
+                  _chipWrap(paymentMethods.map((m) {
+                    final sel = _f.methods.contains(m.key);
+                    return FilterChip(
+                      label: Text(m.label),
+                      selected: sel,
+                      avatar: Icon(m.icon,
+                          size: 16, color: sel ? Colors.white : _brand),
+                      showCheckmark: false,
+                      selectedColor: _brand,
+                      labelStyle: TextStyle(
+                          color: sel ? Colors.white : Colors.black87,
+                          fontSize: 13),
+                      backgroundColor: Colors.grey.shade100,
+                      side: BorderSide.none,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20)),
+                      onSelected: (v) => setState(() {
+                        final next = {..._f.methods};
+                        v ? next.add(m.key) : next.remove(m.key);
+                        _f = _f.copyWith(methods: next);
                       }),
                     );
                   })),

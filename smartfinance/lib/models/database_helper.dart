@@ -104,7 +104,7 @@ class DatabaseHelper {
     final path = join(await getDatabasesPath(), fileName);
     return await openDatabase(
       path,
-      version: 8,
+      version: 9,
       onCreate: (db, version) async {
         await _createV1(db);
         await _createV2(db);
@@ -114,6 +114,7 @@ class DatabaseHelper {
         await _createV6(db);
         await _createV7(db);
         await _createV8(db);
+        await _createV9(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createV2(db);
@@ -123,6 +124,7 @@ class DatabaseHelper {
         if (oldVersion < 6) await _createV6(db);
         if (oldVersion < 7) await _createV7(db);
         if (oldVersion < 8) await _createV8(db);
+        if (oldVersion < 9) await _createV9(db);
       },
     );
   }
@@ -306,6 +308,11 @@ class DatabaseHelper {
         createdAt TEXT
       )
     ''');
+  }
+
+  /// DB v9: how a transaction was paid (cash, qr, card, transfer). Optional.
+  Future<void> _createV9(Database db) async {
+    await _safeAddColumn(db, 'transactions', 'paymentMethod TEXT');
   }
 
   Future<void> _safeAddColumn(

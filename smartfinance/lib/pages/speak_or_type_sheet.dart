@@ -190,6 +190,7 @@ class _SpeakOrTypeSheetState extends State<SpeakOrTypeSheet> {
         'date': res.date.toIso8601String(),
         'isScanned': 0,
         'note': res.note,
+        'paymentMethod': res.paymentMethod,
         'account': 'Default',
         'wallet_id': walletId,
       };

@@ -33,6 +33,9 @@ class _TransactionFormState extends State<TransactionForm> {
   late bool _isIncome;
   String _category = 'Food';
 
+  /// Key from [paymentMethods], or null when not chosen (it is optional).
+  String? _method;
+
   List<Map<String, dynamic>> _wallets = [];
   int? _walletId;
   bool _walletsLoading = true;
@@ -60,6 +63,7 @@ class _TransactionFormState extends State<TransactionForm> {
       _category = _isIncome ? 'Salary' : 'Food';
     }
     _walletId = (widget.initial?['wallet_id'] as int?) ?? widget.defaultWalletId;
+    _method = getPaymentMethod(widget.initial?['paymentMethod']?.toString())?.key;
     _loadWallets();
   }
 
@@ -113,6 +117,8 @@ class _TransactionFormState extends State<TransactionForm> {
       'note': _noteController.text.trim(),
       'account': widget.initial?['account'] ?? 'Default',
       'wallet_id': _walletId,
+      // null clears it when editing, so un-choosing a method sticks.
+      'paymentMethod': _method,
     });
   }
 
@@ -144,7 +150,7 @@ class _TransactionFormState extends State<TransactionForm> {
             )
           else
             DropdownButtonFormField<int>(
-              value: _walletId,
+              initialValue: _walletId,
               decoration: const InputDecoration(
                 labelText: 'Wallet',
                 border: OutlineInputBorder(),
@@ -159,6 +165,35 @@ class _TransactionFormState extends State<TransactionForm> {
               onChanged: (v) => setState(() => _walletId = v),
               validator: (v) => v == null ? 'Choose a wallet' : null,
             ),
+          const SizedBox(height: 16),
+
+          // ---- Payment method (optional) ----
+          Text(_isIncome ? 'Received by (optional)' : 'Paid with (optional)',
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final m in paymentMethods)
+                ChoiceChip(
+                  avatar: Icon(m.icon,
+                      size: 18,
+                      color: _method == m.key
+                          ? Colors.white
+                          : Colors.grey.shade700),
+                  label: Text(m.label),
+                  selected: _method == m.key,
+                  showCheckmark: false,
+                  selectedColor: const Color(0xFF00796B),
+                  labelStyle: TextStyle(
+                      color: _method == m.key ? Colors.white : Colors.black87),
+                  // Tapping the chosen one again clears it.
+                  onSelected: (_) => setState(
+                      () => _method = _method == m.key ? null : m.key),
+                ),
+            ],
+          ),
           const SizedBox(height: 16),
 
           TextFormField(

@@ -11,6 +11,9 @@ class QuickEntryResult {
   final String? walletName;
   final String note;
 
+  /// 'cash', 'qr', 'card' or 'transfer' if the note said how it was paid.
+  final String? paymentMethod;
+
   /// true = Gemini understood it; false = the on-device fallback guessed.
   final bool byAi;
 
@@ -22,6 +25,7 @@ class QuickEntryResult {
     required this.date,
     this.walletName,
     this.note = '',
+    this.paymentMethod,
     required this.byAi,
   });
 }
@@ -53,6 +57,9 @@ class QuickEntry {
         date: ai['date'] as DateTime,
         walletName: ai['wallet'] as String?,
         note: ai['note'] as String,
+        // If the AI missed it, the keyword check still catches "guna QR".
+        paymentMethod:
+            (ai['paymentMethod'] as String?) ?? detectPaymentMethod(input),
         byAi: true,
       );
     }
@@ -127,7 +134,31 @@ class QuickEntry {
     'hari', 'ini', 'today', 'semalam', 'yesterday', 'kelmarin', 'dengan',
     'pakai', 'guna', 'je', 'jer', 'dah', 'saya', 'aku', 'i', 'spent', 'spend',
     'bayar', 'paid', 'pay',
+    // payment method words
+    'via', 'using', 'qr', 'tng', 'tunai', 'cash', 'kad', 'card', 'debit',
+    'fpx', 'duitnow', 'grabpay', 'shopeepay',
   };
+
+  // Checked in this order, so "kad touch n go" is QR rather than card.
+  static final _methodPatterns = <String, RegExp>{
+    'transfer': RegExp(
+        r"\b(transfer|fpx|online banking|ibg|bank in|maybank2u|m2u)\b",
+        caseSensitive: false),
+    'qr': RegExp(
+        r"\b(qr|tng|tngo|touch ?n ?go|touch 'n go|grabpay|shopeepay|duitnow|boostpay|e-?wallet)\b",
+        caseSensitive: false),
+    'card': RegExp(r'\b(kad|card|debit|credit|visa|mastercard)\b',
+        caseSensitive: false),
+    'cash': RegExp(r'\b(cash|tunai)\b', caseSensitive: false),
+  };
+
+  /// 'cash', 'qr', 'card' or 'transfer' if [text] says how it was paid.
+  static String? detectPaymentMethod(String text) {
+    for (final e in _methodPatterns.entries) {
+      if (e.value.hasMatch(text)) return e.key;
+    }
+    return null;
+  }
 
   // --- Spoken numbers: "lima puluh sen" -> "50 sen" -------------------------
 
@@ -304,6 +335,7 @@ class QuickEntry {
       isIncome: isIncome,
       category: category,
       date: date,
+      paymentMethod: detectPaymentMethod(text),
       byAi: false,
     );
   }

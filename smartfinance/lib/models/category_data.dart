@@ -37,6 +37,30 @@ CategoryItem getCategory(String name, {bool income = false}) {
   return list.firstWhere((c) => c.name == name, orElse: () => list.last);
 }
 
+// ---- Payment method (how a transaction was paid or received) ----
+class PaymentMethodItem {
+  final String key; // stored in the database
+  final String label;
+  final IconData icon;
+  const PaymentMethodItem(this.key, this.label, this.icon);
+}
+
+const List<PaymentMethodItem> paymentMethods = [
+  PaymentMethodItem('cash', 'Cash', Icons.payments_outlined),
+  PaymentMethodItem('qr', 'QR / e-wallet', Icons.qr_code_2),
+  PaymentMethodItem('card', 'Card', Icons.credit_card),
+  PaymentMethodItem('transfer', 'Transfer', Icons.swap_horiz),
+];
+
+/// The method for a stored key, or null if the key is empty or unknown
+/// (older transactions have no method).
+PaymentMethodItem? getPaymentMethod(String? key) {
+  for (final m in paymentMethods) {
+    if (m.key == key) return m;
+  }
+  return null;
+}
+
 // ---- Wallet icon/color helpers ----
 class WalletTypeItem {
   final String key;

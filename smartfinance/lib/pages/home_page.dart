@@ -678,7 +678,10 @@ class HomePageState extends State<HomePage> {
                     ],
                   ),
                   Text(
-                    tx['category'] ?? '',
+                    [
+                      tx['category'] ?? '',
+                      getPaymentMethod(tx['paymentMethod']?.toString())?.label,
+                    ].whereType<String>().join(' · '),
                     style: TextStyle(color: Colors.grey[600], fontSize: 12),
                   ),
                 ],
