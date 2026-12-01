@@ -122,6 +122,7 @@ class _MainShellState extends State<MainShell> {
   int _index = 0;
   final GlobalKey<HomePageState> _homeKey = GlobalKey<HomePageState>();
   final GlobalKey<WalletPageState> _walletKey = GlobalKey<WalletPageState>();
+  final GlobalKey<MorePageState> _moreKey = GlobalKey<MorePageState>();
   final GlobalKey<InsightsPageState> _reportsKey =
       GlobalKey<InsightsPageState>();
 
@@ -140,6 +141,7 @@ class _MainShellState extends State<MainShell> {
     if (i == 0) _homeKey.currentState?.reload(showSpinner: false);
     if (i == 1) _walletKey.currentState?.reload();
     if (i == 2) _reportsKey.currentState?.reload();
+    if (i == 4) _moreKey.currentState?.reload();
   }
 
   /// The centre +: go to Home and open Quick actions, so whatever gets added
@@ -169,7 +171,7 @@ class _MainShellState extends State<MainShell> {
       WalletPage(key: _walletKey),
       InsightsPage(key: _reportsKey),
       const AIPage(),
-      const MorePage(),
+      MorePage(key: _moreKey),
     ];
 
     return Scaffold(

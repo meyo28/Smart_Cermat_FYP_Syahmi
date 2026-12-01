@@ -4,6 +4,7 @@ import '../models/database_helper.dart';
 import '../models/category_data.dart';
 import '../models/wallet_state.dart';
 import '../services/auth_service.dart';
+import '../widgets/profile_avatar.dart';
 import '../widgets/wallet_card.dart';
 import 'add_transaction_sheet.dart';
 import 'edit_transaction_sheet.dart';
@@ -44,6 +45,7 @@ class HomePageState extends State<HomePage> {
   List<Map<String, dynamic>> _transactions = [];
   bool _isLoading = true;
   String _userName = 'there';
+  String? _photoPath;
   int? _lastWalletId;
   String _lastSig = '';
   PageController? _pageCtrl;
@@ -142,6 +144,7 @@ class HomePageState extends State<HomePage> {
       _total = total;
       _transactions = txs;
       _userName = displayName;
+      _photoPath = profile?['photoPath'] as String?;
       _lastSig = _sig(ws);
       _isLoading = false;
     });
@@ -337,11 +340,11 @@ class HomePageState extends State<HomePage> {
                         children: [
                           GestureDetector(
                             onTap: widget.onOpenProfile,
-                            child: CircleAvatar(
+                            child: ProfileAvatar(
+                              photoPath: _photoPath,
                               radius: 22,
                               backgroundColor: Colors.grey.shade200,
-                              child: Icon(Icons.person,
-                                  color: Colors.grey.shade600),
+                              iconColor: Colors.grey.shade600,
                             ),
                           ),
                           const SizedBox(width: 12),

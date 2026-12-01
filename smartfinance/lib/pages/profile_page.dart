@@ -1,5 +1,11 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../models/database_helper.dart';
+import '../services/profile_photo_storage.dart';
+import '../widgets/profile_avatar.dart';
+
+const _brand = Color(0xFF00796B);
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -11,11 +17,20 @@ class _ProfilePageState extends State<ProfilePage> {
   final _nameCtrl = TextEditingController();
   final _incomeCtrl = TextEditingController();
   bool _loading = true;
+  bool _busy = false; // picking or saving a photo
+  String? _photoPath;
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _incomeCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -25,6 +40,7 @@ class _ProfilePageState extends State<ProfilePage> {
       _nameCtrl.text = (p?['name'] as String?) ?? '';
       final inc = p?['monthlyIncome'];
       _incomeCtrl.text = inc != null ? (inc as num).toStringAsFixed(2) : '';
+      _photoPath = p?['photoPath'] as String?;
       _loading = false;
     });
   }
@@ -42,6 +58,133 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  // ---- photo ----------------------------------------------------------------
+
+  /// Asks where the photo comes from. Returns 'camera', 'gallery' or 'remove'.
+  Future<String?> _askPhotoAction() {
+    final hasPhoto = _photoPath != null && File(_photoPath!).existsSync();
+    return showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined, color: _brand),
+              title: const Text('Take a photo'),
+              onTap: () => Navigator.pop(ctx, 'camera'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined, color: _brand),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.pop(ctx, 'gallery'),
+            ),
+            if (hasPhoto)
+              ListTile(
+                leading: const Icon(Icons.delete_outline, color: Colors.red),
+                title: const Text('Remove photo',
+                    style: TextStyle(color: Colors.red)),
+                onTap: () => Navigator.pop(ctx, 'remove'),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _say(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// The photo is saved straight away (it does not wait for "Save Profile").
+  Future<void> _changePhoto() async {
+    if (_busy) return;
+    final action = await _askPhotoAction();
+    if (action == null || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      if (action == 'remove') {
+        await DatabaseHelper().setProfilePhoto(null);
+        if (mounted) setState(() => _photoPath = null);
+        return;
+      }
+
+      final picked = await ImagePicker().pickImage(
+        source: action == 'camera' ? ImageSource.camera : ImageSource.gallery,
+        maxWidth: 800,
+        maxHeight: 800,
+        imageQuality: 85,
+      );
+      if (picked == null) return; // cancelled
+
+      final saved = await ProfilePhotoStorage.save(File(picked.path));
+      if (saved == null) {
+        _say('Could not save the photo. Please try again.');
+        return;
+      }
+      await DatabaseHelper().setProfilePhoto(saved); // also deletes the old file
+      if (mounted) setState(() => _photoPath = saved);
+    } catch (e) {
+      debugPrint('Profile photo error: $e');
+      _say(action == 'camera'
+          ? 'Could not open the camera. Check the camera permission.'
+          : 'Could not open the gallery.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _avatar() {
+    return Center(
+      child: Semantics(
+        button: true,
+        label: 'Change profile photo',
+        child: GestureDetector(
+          onTap: _changePhoto,
+          child: Stack(
+            children: [
+              ProfileAvatar(photoPath: _photoPath, radius: 52),
+              if (_busy)
+                const Positioned.fill(
+                  child: CircleAvatar(
+                    backgroundColor: Colors.black38,
+                    child: SizedBox(
+                      width: 28,
+                      height: 28,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 3, color: Colors.white),
+                    ),
+                  ),
+                ),
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: _brand,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2),
+                  ),
+                  child: const Icon(Icons.photo_camera,
+                      size: 16, color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -55,11 +198,10 @@ class _ProfilePageState extends State<ProfilePage> {
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  const CircleAvatar(
-                      radius: 40,
-                      backgroundColor: Color(0xFFE0F2F1),
-                      child: Icon(Icons.person,
-                          size: 45, color: Color(0xFF00796B))),
+                  _avatar(),
+                  const SizedBox(height: 8),
+                  Text('Tap to change photo',
+                      style: TextStyle(color: Colors.grey[600], fontSize: 12)),
                   const SizedBox(height: 20),
                   TextField(
                     controller: _nameCtrl,
@@ -82,7 +224,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     height: 50,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF00796B)),
+                          backgroundColor: _brand),
                       onPressed: _save,
                       child: const Text('Save Profile',
                           style: TextStyle(color: Colors.white)),

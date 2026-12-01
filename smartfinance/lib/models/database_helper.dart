@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../services/profile_photo_storage.dart';
 import '../services/receipt_storage.dart';
 import 'loan.dart';
 
@@ -104,7 +105,7 @@ class DatabaseHelper {
     final path = join(await getDatabasesPath(), fileName);
     return await openDatabase(
       path,
-      version: 9,
+      version: 10,
       onCreate: (db, version) async {
         await _createV1(db);
         await _createV2(db);
@@ -115,6 +116,7 @@ class DatabaseHelper {
         await _createV7(db);
         await _createV8(db);
         await _createV9(db);
+        await _createV10(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createV2(db);
@@ -125,6 +127,7 @@ class DatabaseHelper {
         if (oldVersion < 7) await _createV7(db);
         if (oldVersion < 8) await _createV8(db);
         if (oldVersion < 9) await _createV9(db);
+        if (oldVersion < 10) await _createV10(db);
       },
     );
   }
@@ -313,6 +316,11 @@ class DatabaseHelper {
   /// DB v9: how a transaction was paid (cash, qr, card, transfer). Optional.
   Future<void> _createV9(Database db) async {
     await _safeAddColumn(db, 'transactions', 'paymentMethod TEXT');
+  }
+
+  /// DB v10: profile photo (path of a file in the app's own storage).
+  Future<void> _createV10(Database db) async {
+    await _safeAddColumn(db, 'user_profile', 'photoPath TEXT');
   }
 
   Future<void> _safeAddColumn(
@@ -652,6 +660,14 @@ class DatabaseHelper {
     } else {
       await db.update('user_profile', profile, where: 'id = ?', whereArgs: [1]);
     }
+  }
+
+  /// Sets the profile photo (a file path), or removes it with null. The
+  /// previous photo file is deleted so old pictures do not pile up.
+  Future<void> setProfilePhoto(String? path) async {
+    final old = (await getProfile())?['photoPath'] as String?;
+    await saveProfile({'photoPath': path});
+    if (old != null && old != path) await ProfilePhotoStorage.delete(old);
   }
 
   // ---------- USERS (always in the shared database) ----------

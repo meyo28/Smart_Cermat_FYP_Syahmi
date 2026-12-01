@@ -1,0 +1,42 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+
+/// The user's round profile picture, or a person icon when there is none (or
+/// the saved file has gone missing).
+class ProfileAvatar extends StatelessWidget {
+  final String? photoPath;
+  final double radius;
+  final Color backgroundColor;
+  final Color iconColor;
+
+  const ProfileAvatar({
+    super.key,
+    required this.photoPath,
+    required this.radius,
+    this.backgroundColor = const Color(0xFFE0F2F1),
+    this.iconColor = const Color(0xFF00796B),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final path = photoPath;
+    final file = (path == null || path.isEmpty) ? null : File(path);
+    final hasPhoto = file != null && file.existsSync();
+
+    ImageProvider? image;
+    if (hasPhoto) {
+      // Decode at the size it is shown, not at full camera resolution.
+      final px = (radius * 2 * MediaQuery.devicePixelRatioOf(context)).ceil();
+      image = ResizeImage(FileImage(file), width: px);
+    }
+
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: backgroundColor,
+      foregroundImage: image,
+      // If the file cannot be decoded, the icon underneath stays visible.
+      onForegroundImageError: image == null ? null : (_, _) {},
+      child: Icon(Icons.person, size: radius * 1.1, color: iconColor),
+    );
+  }
+}

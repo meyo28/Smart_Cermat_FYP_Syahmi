@@ -6,6 +6,8 @@ each account.
 
 ## Features
 
+- **Profile**: your name, expected monthly income and a profile photo (take one
+  or pick from the gallery). The photo is kept inside the app.
 - **Wallets**: several wallets (bank, e-wallet, cash, credit card) with their own
   balances and card designs.
 - **Transactions**: income and expenses with categories, notes, and an optional

@@ -7,6 +7,7 @@ import '../models/database_helper.dart';
 import '../models/wallet_state.dart';
 import '../services/auth_service.dart';
 import '../services/loan_reminders.dart';
+import '../widgets/profile_avatar.dart';
 import 'profile_page.dart';
 import 'budget_page.dart';
 import 'goal_page.dart';
@@ -17,10 +18,10 @@ import 'loan_calculator_page.dart';
 class MorePage extends StatefulWidget {
   const MorePage({super.key});
   @override
-  State<MorePage> createState() => _MorePageState();
+  State<MorePage> createState() => MorePageState();
 }
 
-class _MorePageState extends State<MorePage> {
+class MorePageState extends State<MorePage> {
   Map<String, dynamic>? _profile;
   String? _username;
 
@@ -29,6 +30,9 @@ class _MorePageState extends State<MorePage> {
     super.initState();
     _load();
   }
+
+  /// Re-reads the profile (called when this tab is selected).
+  Future<void> reload() => _load();
 
   Future<void> _load() async {
     final p = await DatabaseHelper().getProfile();
@@ -291,11 +295,8 @@ class _MorePageState extends State<MorePage> {
         children: [
           Row(
             children: [
-              const CircleAvatar(
-                  radius: 30,
-                  backgroundColor: Color(0xFFE0F2F1),
-                  child: Icon(Icons.person,
-                      size: 35, color: Color(0xFF00796B))),
+              ProfileAvatar(
+                  photoPath: _profile?['photoPath'] as String?, radius: 30),
               const SizedBox(width: 15),
               Expanded(
                 child: Column(
@@ -315,9 +316,10 @@ class _MorePageState extends State<MorePage> {
               ),
               TextButton(
                 onPressed: () async {
-                  final r = await Navigator.push(context,
+                  await Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const ProfilePage()));
-                  if (r == true) _load();
+                  // Always reload: the photo is saved without pressing Save.
+                  if (mounted) _load();
                 },
                 child: const Text('Edit'),
               ),

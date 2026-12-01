@@ -193,7 +193,7 @@ void main() {
       return 'finai_u_$hex.db';
     }
 
-    test('version 7 data survives and gains payment method and loans',
+    test('version 7 data survives and gains payment method, loans, photo',
         () async {
       final user = uniqueUser('old');
       final path = p.join(await getDatabasesPath(), fileFor(user));
@@ -217,6 +217,13 @@ void main() {
               'date': '2026-11-30T12:00:00.000',
               'isScanned': 0,
             });
+            await d.execute('''
+              CREATE TABLE user_profile(
+                id INTEGER PRIMARY KEY, name TEXT, monthlyIncome REAL,
+                currency TEXT DEFAULT 'RM')
+            ''');
+            await d.insert('user_profile',
+                {'id': 1, 'name': 'Old Name', 'monthlyIncome': 1500.0});
           },
         ),
       );
@@ -246,8 +253,18 @@ void main() {
       await db.insertLoan(_loan());
       expect(await db.getLoans(), hasLength(1));
 
+      // The profile survived and can now hold a photo.
+      var profile = (await db.getProfile())!;
+      expect(profile['name'], 'Old Name');
+      expect(profile['monthlyIncome'], 1500.0);
+      expect(profile['photoPath'], isNull);
+      await db.setProfilePhoto('/some/photo.jpg');
+      profile = (await db.getProfile())!;
+      expect(profile['photoPath'], '/some/photo.jpg');
+      expect(profile['name'], 'Old Name');
+
       final dbh = await db.database;
-      expect(await dbh.getVersion(), 9);
+      expect(await dbh.getVersion(), 10);
     });
   });
 }
