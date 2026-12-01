@@ -1,7 +1,7 @@
-import 'dart:convert';
-import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/database_helper.dart';
+import 'password_hasher.dart';
 
 class AuthService {
   static final AuthService _instance = AuthService._internal();
@@ -23,8 +23,8 @@ class AuthService {
       return 'That username is already taken.';
     }
 
-    final salt = _generateSalt();
-    final hash = _hash(password, salt);
+    final salt = PasswordHasher.newSalt();
+    final hash = await PasswordHasher.hashAsync(password, salt);
 
     await DatabaseHelper().insertUser({
       'username': u,
@@ -46,11 +46,24 @@ class AuthService {
     final row = await DatabaseHelper().getUserByUsername(u);
     if (row == null) return 'No account found for "$u".';
 
-    final expected = row['passwordHash'] as String;
+    final stored = row['passwordHash'] as String;
     final salt = row['salt'] as String;
-    final actual = _hash(password, salt);
 
-    if (actual != expected) return 'Incorrect password.';
+    if (!await PasswordHasher.verifyAsync(password, salt, stored)) {
+      return 'Incorrect password.';
+    }
+
+    // Accounts made before PBKDF2 have a weak hash. Now that we know the
+    // password is right, store a strong one. This must never block the login.
+    if (PasswordHasher.needsUpgrade(stored)) {
+      try {
+        final newSalt = PasswordHasher.newSalt();
+        final newHash = await PasswordHasher.hashAsync(password, newSalt);
+        await DatabaseHelper().updateUserPassword(u, newHash, newSalt);
+      } catch (e) {
+        debugPrint('Could not upgrade the password hash for "$u": $e');
+      }
+    }
 
     await _saveSession(u);
     return null;
@@ -71,15 +84,5 @@ class AuthService {
   Future<void> _saveSession(String username) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_sessionKey, username);
-  }
-
-  String _generateSalt() {
-    final now = DateTime.now().microsecondsSinceEpoch.toString();
-    final combined = '$now-${DateTime.now().hashCode}';
-    return sha256.convert(utf8.encode(combined)).toString().substring(0, 16);
-  }
-
-  String _hash(String password, String salt) {
-    return sha256.convert(utf8.encode('$password::$salt')).toString();
   }
 }

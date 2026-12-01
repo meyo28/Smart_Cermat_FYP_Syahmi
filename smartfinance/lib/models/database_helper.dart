@@ -667,6 +667,19 @@ class DatabaseHelper {
     return rows.isEmpty ? null : rows.first;
   }
 
+  /// Replaces a user's stored password hash and salt (used to upgrade old
+  /// accounts after a successful login).
+  Future<void> updateUserPassword(
+      String username, String passwordHash, String salt) async {
+    final db = await _auth;
+    await db.update(
+      'users',
+      {'passwordHash': passwordHash, 'salt': salt},
+      where: 'username = ?',
+      whereArgs: [username],
+    );
+  }
+
   Future<bool> usernameExists(String username) async {
     final db = await _auth;
     final rows = await db.query('users',
