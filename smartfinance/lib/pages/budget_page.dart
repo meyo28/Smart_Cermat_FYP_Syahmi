@@ -85,6 +85,8 @@ class _BudgetPageState extends State<BudgetPage> {
       if (targetWallet == null) return;
     }
 
+    // The wallet picker above may have been open for a while.
+    if (!mounted) return;
     final wallets = ws.wallets;
     String category = existing?['category'] ?? 'Food';
     final ctrl = TextEditingController(
@@ -101,7 +103,7 @@ class _BudgetPageState extends State<BudgetPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<int>(
-                value: targetWallet,
+                initialValue: targetWallet,
                 decoration: const InputDecoration(
                     labelText: 'Wallet', border: OutlineInputBorder()),
                 items: wallets
@@ -114,7 +116,7 @@ class _BudgetPageState extends State<BudgetPage> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: category,
+                initialValue: category,
                 decoration: const InputDecoration(
                     labelText: 'Category', border: OutlineInputBorder()),
                 items: expenseCategories

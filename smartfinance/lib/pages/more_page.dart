@@ -11,7 +11,6 @@ import 'profile_page.dart';
 import 'budget_page.dart';
 import 'goal_page.dart';
 import 'wallets_page.dart';
-import 'login_page.dart';
 import '../main.dart';
 import 'loan_calculator_page.dart';
 
@@ -191,7 +190,7 @@ class _MorePageState extends State<MorePage> {
               style:
                   pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
           pw.SizedBox(height: 5),
-          pw.Table.fromTextArray(
+          pw.TableHelper.fromTextArray(
             headers: ['Date', 'Title', 'Category', 'Amount (RM)'],
             data: txs.map((tx) {
               final amt = (tx['amount'] as num).toDouble();
@@ -332,10 +331,12 @@ class _MorePageState extends State<MorePage> {
             'My Wallets',
             'Manage bank accounts & e-wallets',
             onTap: () async {
+              // Read before the await so no BuildContext is used after it.
+              final walletState = context.read<WalletState>();
               await Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const WalletManagerPage()));
               if (mounted) {
-                await context.read<WalletState>().refreshAfterWalletChange();
+                await walletState.refreshAfterWalletChange();
                 _load();
               }
             },
