@@ -4,4 +4,9 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- Profile builds only (fast like release, used for demos): allow plain
+         http to the admin server on your computer's network address.
+         Release builds keep Android's default, which allows https only. -->
+    <application android:usesCleartextTraffic="true" />
 </manifest>
