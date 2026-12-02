@@ -225,7 +225,8 @@ class _BudgetPageState extends State<BudgetPage> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 8, vertical: 4),
                                   decoration: BoxDecoration(
-                                      color: AppColors.danger,
+                                      color: AppColors.danger
+                                          .withValues(alpha: 0.14),
                                       borderRadius: BorderRadius.circular(8)),
                                   child: Text('EXCEEDED',
                                       style: TextStyle(
@@ -238,7 +239,8 @@ class _BudgetPageState extends State<BudgetPage> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 8, vertical: 4),
                                   decoration: BoxDecoration(
-                                      color: AppColors.warning,
+                                      color: AppColors.warning
+                                          .withValues(alpha: 0.14),
                                       borderRadius: BorderRadius.circular(8)),
                                   child: Text('NEAR LIMIT',
                                       style: TextStyle(
