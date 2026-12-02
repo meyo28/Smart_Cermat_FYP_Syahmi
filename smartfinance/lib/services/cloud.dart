@@ -22,16 +22,29 @@ enum FeedbackResult { sent, notConfigured, tooShort, rateLimited, rejected, offl
 /// keeps working offline.
 class Cloud extends ChangeNotifier {
   Cloud({String? baseUrl, String? token, http.Client? client})
-      : baseUrl = _trimSlash(baseUrl ?? const String.fromEnvironment('API_BASE')),
+      : defaultBaseUrl = _trimSlash(baseUrl ?? const String.fromEnvironment('API_BASE')),
+        baseUrl = _trimSlash(baseUrl ?? const String.fromEnvironment('API_BASE')),
         token = token ?? const String.fromEnvironment('APP_TOKEN'),
         _client = client ?? http.Client();
 
   /// The one used by the app. Tests swap it for their own.
   static Cloud instance = Cloud();
 
-  final String baseUrl;
+  /// The address the app was built with.
+  final String defaultBaseUrl;
+
+  /// The address in use now: the one typed in the app if there is one,
+  /// otherwise the one the app was built with.
+  String baseUrl;
   final String token;
   final http.Client _client;
+
+  /// Does this build have a server token? Without one the server stays off,
+  /// so the address screen is hidden too.
+  bool get hasToken => token.isNotEmpty;
+
+  /// Has the address been changed from the built-in one?
+  bool get usingCustomUrl => baseUrl != defaultBaseUrl;
 
   RemoteConfig config = RemoteConfig.defaults;
   List<Article> articles = const [];
@@ -40,6 +53,7 @@ class Cloud extends ChangeNotifier {
   static const _kConfig = 'cloud_config';
   static const _kArticles = 'cloud_articles';
   static const _kInstall = 'cloud_install_id';
+  static const _kBaseUrl = 'cloud_base_url';
   static const _kDismissed = 'cloud_dismissed_announcements';
   static const _timeout = Duration(seconds: 8);
 
@@ -88,6 +102,8 @@ class Cloud extends ChangeNotifier {
   Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      final savedUrl = prefs.getString(_kBaseUrl);
+      if (savedUrl != null && _validUrl(savedUrl)) baseUrl = _trimSlash(savedUrl);
       final c = prefs.getString(_kConfig);
       if (c != null) {
         final decoded = jsonDecode(c);
@@ -109,6 +125,56 @@ class Cloud extends ChangeNotifier {
 
   void _applyLoanRules() =>
       LoanRules.apply(thresholds: config.thresholds, providers: config.providers);
+
+  // ---- server address ----------------------------------------------------------
+
+  static bool _validUrl(String s) {
+    final u = Uri.tryParse(s.trim());
+    return u != null && (u.scheme == 'http' || u.scheme == 'https') && u.host.isNotEmpty;
+  }
+
+  /// Is this something that could be a server address?
+  static bool isValidUrl(String s) => _validUrl(s);
+
+  /// Switches to another server address and remembers it on this phone.
+  /// An empty text goes back to the address the app was built with.
+  /// Returns false (and changes nothing) if the text is not a http(s) address.
+  Future<bool> setBaseUrl(String text) async {
+    final t = text.trim();
+    final reset = t.isEmpty;
+    if (!reset && !_validUrl(t)) return false;
+    baseUrl = reset ? defaultBaseUrl : _trimSlash(t);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (reset) {
+        await prefs.remove(_kBaseUrl);
+      } else {
+        await prefs.setString(_kBaseUrl, baseUrl);
+      }
+    } catch (e) {
+      debugPrint('Could not save the server address: $e');
+    }
+    notifyListeners();
+    return true;
+  }
+
+  /// Asks the server at [url] (or the current one) whether it is there and
+  /// accepts this app's token.
+  Future<bool> ping([String? url]) async {
+    final base = _trimSlash((url ?? baseUrl).trim());
+    if (!_validUrl(base) || token.isEmpty) return false;
+    try {
+      final res = await _client
+          .get(Uri.parse('$base/app_config.php'), headers: await headers())
+          .timeout(_timeout);
+      if (res.statusCode != 200) return false;
+      final j = jsonDecode(res.body);
+      return j is Map && j['ok'] == true;
+    } catch (e) {
+      debugPrint('Server test failed: $e');
+      return false;
+    }
+  }
 
   // ---- refresh ---------------------------------------------------------------
 

@@ -13,6 +13,7 @@ import 'appearance_sheet.dart';
 import 'feedback_sheet.dart';
 import 'learn_page.dart';
 import 'profile_page.dart';
+import 'server_address_dialog.dart';
 import 'budget_page.dart';
 import 'goal_page.dart';
 import 'wallets_page.dart';
@@ -405,6 +406,16 @@ class MorePageState extends State<MorePage> {
                         'A random install code (not tied to you) is used only to limit requests '
                         'and to tell feedback from different phones apart.',
                   )),
+          if (Cloud.instance.hasToken)
+            _buildMenuTile(
+              Icons.dns_outlined,
+              'Server address',
+              'Change where the app finds the admin server',
+              onTap: () async {
+                await showServerAddressDialog(context);
+                if (mounted) setState(() {});
+              },
+            ),
           if (Cloud.instance.enabled)
             _buildMenuTile(
               Icons.chat_bubble_outline,

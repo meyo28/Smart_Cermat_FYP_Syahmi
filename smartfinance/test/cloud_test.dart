@@ -85,6 +85,75 @@ void main() {
     });
   });
 
+  group('server address typed in the app', () {
+    const other = 'http://192.168.1.20/FYP1/admin/api';
+
+    test('switches to the new address and remembers it for the next launch', () async {
+      final c = _cloud(_Server());
+      expect(await c.setBaseUrl('$other/ '), isTrue);
+      expect(c.baseUrl, other);
+      expect(c.usingCustomUrl, isTrue);
+      expect(c.uri('app_config.php').toString(), '$other/app_config.php');
+
+      final next = _cloud(_Server());
+      await next.load();
+      expect(next.baseUrl, other);
+    });
+
+    test('rejects text that is not an http(s) address and changes nothing', () async {
+      final c = _cloud(_Server());
+      for (final bad in ['192.168.1.20', 'ftp://x/y', 'http://', 'not a url']) {
+        expect(await c.setBaseUrl(bad), isFalse, reason: bad);
+      }
+      expect(c.baseUrl, _base);
+      expect(c.usingCustomUrl, isFalse);
+    });
+
+    test('empty text goes back to the built-in address', () async {
+      final c = _cloud(_Server());
+      await c.setBaseUrl(other);
+      expect(await c.setBaseUrl(''), isTrue);
+      expect(c.baseUrl, _base);
+      final next = _cloud(_Server());
+      await next.load();
+      expect(next.baseUrl, _base);
+    });
+
+    test('a damaged saved address is ignored', () async {
+      SharedPreferences.setMockInitialValues({'cloud_base_url': 'junk'});
+      final c = _cloud(_Server());
+      await c.load();
+      expect(c.baseUrl, _base);
+    });
+
+    test('refresh goes to the new address', () async {
+      final s = _Server();
+      final c = _cloud(s);
+      await c.setBaseUrl(other);
+      expect(await c.refresh(), isTrue);
+      expect(s.requests.first.url.toString(), startsWith(other));
+    });
+
+    test('ping says whether the server answers', () async {
+      final s = _Server();
+      final c = _cloud(s);
+      expect(await c.ping(other), isTrue);
+      expect(s.requests.single.url.toString(), '$other/app_config.php');
+      s.unreachable = true;
+      expect(await c.ping(), isFalse);
+      s.unreachable = false;
+      s.configStatus = 401;
+      expect(await c.ping(), isFalse);
+      expect(await c.ping('nonsense'), isFalse);
+      expect(await Cloud(baseUrl: _base, token: '', client: s.client).ping(), isFalse);
+    });
+
+    test('the address screen needs a token in the build', () {
+      expect(Cloud(baseUrl: '', token: _token).hasToken, isTrue);
+      expect(Cloud(baseUrl: _base, token: '').hasToken, isFalse);
+    });
+  });
+
   group('install id', () {
     test('is a valid random code, made once and kept', () async {
       final a = Cloud(baseUrl: _base, token: _token);
