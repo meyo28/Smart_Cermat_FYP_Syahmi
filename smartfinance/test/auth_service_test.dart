@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smartfinance/models/database_helper.dart';
 import 'package:smartfinance/services/auth_service.dart';
 import 'package:smartfinance/services/password_hasher.dart';
@@ -89,6 +91,87 @@ void main() {
       final after = (await db.getUserByUsername(user))!;
       expect(after['passwordHash'], before['passwordHash']);
       expect(after['salt'], before['salt']);
+    });
+  });
+
+  group('delete account', () {
+    late Directory files;
+    setUpAll(() => files = Directory.systemTemp.createTempSync('smartcermat_del_'));
+    tearDownAll(() {
+      try {
+        files.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+
+    File makeFile(String name) =>
+        File('${files.path}${Platform.pathSeparator}$name')..writeAsStringSync('x');
+
+    /// Signs [user] up and gives them a transaction with a receipt photo and
+    /// a profile photo.
+    Future<(File, File)> userWithData(String user) async {
+      await auth.signUp(username: user, password: 'password1');
+      await db.useUser(user);
+      final receipt = makeFile('receipt_$user.jpg');
+      final photo = makeFile('photo_$user.jpg');
+      await db.insertTransaction({
+        'title': 'Lunch',
+        'category': 'Food',
+        'amount': -12.5,
+        'date': DateTime.now().toIso8601String(),
+        'receiptPath': receipt.path,
+      });
+      await db.setProfilePhoto(photo.path);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('wallet_setup_done_$user', true);
+      return (receipt, photo);
+    }
+
+    test('a wrong password deletes nothing', () async {
+      final user = uniqueUser('keep');
+      final (receipt, photo) = await userWithData(user);
+
+      expect(await auth.deleteAccount(password: 'wrongpass'),
+          'Incorrect password.');
+
+      expect(await db.getUserByUsername(user), isNotNull);
+      expect(await auth.currentUsername(), user);
+      expect(await db.hasAnyTransactions(), isTrue);
+      expect(receipt.existsSync(), isTrue);
+      expect(photo.existsSync(), isTrue);
+    });
+
+    test('the right password erases the account, its data and its photos',
+        () async {
+      final other = uniqueUser('other');
+      await userWithData(other);
+      final user = uniqueUser('gone');
+      final (receipt, photo) = await userWithData(user);
+
+      expect(await auth.deleteAccount(password: 'password1'), isNull);
+
+      expect(await db.getUserByUsername(user), isNull);
+      expect(await auth.currentUsername(), isNull);
+      expect(receipt.existsSync(), isFalse);
+      expect(photo.existsSync(), isFalse);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('wallet_setup_done_$user'), isNull);
+
+      // The name is free again, and a new account with it starts empty.
+      expect(await auth.signUp(username: user, password: 'newpass1'), isNull);
+      await db.useUser(user);
+      expect(await db.hasAnyTransactions(), isFalse);
+      expect((await db.getProfile())?['photoPath'], isNull);
+
+      // Other accounts are untouched.
+      await db.useUser(other);
+      expect(await db.hasAnyTransactions(), isTrue);
+      expect(await db.getUserByUsername(other), isNotNull);
+    });
+
+    test('needs someone to be logged in', () async {
+      await auth.logout();
+      expect(await auth.deleteAccount(password: 'whatever'),
+          'You are not logged in.');
     });
   });
 

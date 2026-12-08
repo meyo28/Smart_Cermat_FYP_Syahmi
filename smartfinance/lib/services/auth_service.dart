@@ -69,6 +69,26 @@ class AuthService {
     return null;
   }
 
+  /// Deletes the logged-in account and all its data from this phone, after
+  /// checking [password]. Returns null on success, or an error message.
+  Future<String?> deleteAccount({required String password}) async {
+    final u = await currentUsername();
+    if (u == null) return 'You are not logged in.';
+    final row = await DatabaseHelper().getUserByUsername(u);
+    if (row == null) return 'No account found for "$u".';
+    if (!await PasswordHasher.verifyAsync(
+        password, row['salt'] as String, row['passwordHash'] as String)) {
+      return 'Incorrect password.';
+    }
+
+    await DatabaseHelper().deleteAccount(u);
+    final prefs = await SharedPreferences.getInstance();
+    // The first-wallet-setup flag (see WalletSetup in wallet_editor_page.dart).
+    await prefs.remove('wallet_setup_done_$u');
+    await logout();
+    return null;
+  }
+
   Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_sessionKey);

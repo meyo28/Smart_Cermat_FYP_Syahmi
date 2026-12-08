@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/database_helper.dart';
@@ -77,7 +78,9 @@ class _AIPageState extends State<AIPage> {
   /// Why the AI did not answer, in words for the user.
   String _failureMessage() {
     if (!_configured) {
-      return 'Gemini API key not configured. Run with --dart-define=GEMINI_API_KEY=...';
+      return kDebugMode
+          ? 'Gemini API key not configured. Run with --dart-define=GEMINI_API_KEY=...'
+          : "The AI coach isn't available right now. Please try again later.";
     }
     switch (GeminiService.lastFailure) {
       case AiFailure.switchedOff:
@@ -157,7 +160,8 @@ class _AIPageState extends State<AIPage> {
           elevation: 0),
       body: Column(
         children: [
-          if (!_configured)
+          // A hint for the developer; users get a plain message in the chat.
+          if (!_configured && kDebugMode)
             Container(
               width: double.infinity,
               decoration: BoxDecoration(

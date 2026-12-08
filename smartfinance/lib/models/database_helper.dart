@@ -702,4 +702,46 @@ class DatabaseHelper {
         where: 'username = ?', whereArgs: [username], limit: 1);
     return rows.isNotEmpty;
   }
+
+  /// Deletes [username]'s account for good: its database file (wallets,
+  /// transactions, budgets, goals, loans, profile), the receipt and profile
+  /// photos saved for it, and finally the login itself. The login goes last,
+  /// so if something fails half-way the user can log in and try again.
+  Future<void> deleteAccount(String username) async {
+    final name = _dbNameFor(username);
+    final path = join(await getDatabasesPath(), name);
+
+    if (await databaseExists(path)) {
+      final db = (_userDbName == name && _userDb != null)
+          ? _userDb!
+          : await _openDb(name);
+      final receipts = [
+        for (final r in await db.query('transactions',
+            columns: ['receiptPath'], where: 'receiptPath IS NOT NULL'))
+          r['receiptPath'] as String?,
+      ];
+      final photos = [
+        for (final r in await db.query('user_profile', columns: ['photoPath']))
+          r['photoPath'] as String?,
+      ];
+
+      if (identical(db, _userDb)) {
+        await clearUser();
+      } else {
+        await db.close();
+      }
+      await deleteDatabase(path);
+
+      for (final p in receipts) {
+        await ReceiptStorage.delete(p);
+      }
+      for (final p in photos) {
+        await ProfilePhotoStorage.delete(p);
+      }
+    }
+    if (_currentUser == username) await clearUser();
+
+    final auth = await _auth;
+    await auth.delete('users', where: 'username = ?', whereArgs: [username]);
+  }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:pdf/pdf.dart';
@@ -10,6 +11,7 @@ import '../services/loan_reminders.dart';
 import '../widgets/profile_avatar.dart';
 import '../services/cloud.dart';
 import 'appearance_sheet.dart';
+import 'delete_account_dialog.dart';
 import 'feedback_sheet.dart';
 import 'learn_page.dart';
 import 'profile_page.dart';
@@ -270,6 +272,20 @@ class MorePageState extends State<MorePage> {
     if (confirmed != true) return;
 
     await AuthService().logout();
+    await _returnToLogin();
+  }
+
+  Future<void> _deleteAccount() async {
+    final deleted = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const DeleteAccountDialog(),
+    );
+    if (deleted == true) await _returnToLogin();
+  }
+
+  /// After logging out or deleting the account: back to the login screen.
+  Future<void> _returnToLogin() async {
     // Reminders belong to this account; don't leave them for the next login.
     await LoanReminders.cancelAll();
     await DatabaseHelper().clearUser();
@@ -406,7 +422,9 @@ class MorePageState extends State<MorePage> {
                         'A random install code (not tied to you) is used only to limit requests '
                         'and to tell feedback from different phones apart.',
                   )),
-          if (Cloud.instance.hasToken)
+          // For demos and testing only: a Play Store user has no reason to
+          // point the app at another server.
+          if (!kReleaseMode && Cloud.instance.hasToken)
             _buildMenuTile(
               Icons.dns_outlined,
               'Server address',
@@ -440,13 +458,20 @@ class MorePageState extends State<MorePage> {
             'Sign out of your SmartCermat account',
             onTap: _logout,
           ),
+          _buildMenuTile(
+            Icons.delete_forever_outlined,
+            'Delete Account',
+            'Permanently erase this account and its data',
+            onTap: _deleteAccount,
+            danger: true,
+          ),
         ],
       ),
     );
   }
 
   Widget _buildMenuTile(IconData icon, String title, String subtitle,
-      {VoidCallback? onTap}) {
+      {VoidCallback? onTap, bool danger = false}) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -454,9 +479,12 @@ class MorePageState extends State<MorePage> {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppColors.border)),
       child: ListTile(
-        leading: Icon(icon, color: AppColors.accent),
+        leading: Icon(icon, color: danger ? AppColors.danger : AppColors.accent),
         title: Text(title,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+            style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+                color: danger ? AppColors.danger : null)),
         subtitle: Text(subtitle,
             style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
         trailing: Icon(Icons.chevron_right, color: AppColors.textMuted),
