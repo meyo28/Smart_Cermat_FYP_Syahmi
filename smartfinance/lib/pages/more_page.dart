@@ -44,7 +44,7 @@ class MorePageState extends State<MorePage> {
 
   Future<void> _load() async {
     final p = await DatabaseHelper().getProfile();
-    final u = await AuthService().currentUsername();
+    final u = await AuthService().currentDisplayName();
     if (!mounted) return;
     setState(() {
       _profile = p;

@@ -134,7 +134,7 @@ class HomePageState extends State<HomePage> {
     final txs = await db.getTransactions(walletId: ws.activeWalletId);
     final profile = await db.getProfile();
     final profileName = (profile?['name'] as String?)?.trim() ?? '';
-    final username = await AuthService().currentUsername();
+    final username = await AuthService().currentDisplayName();
     final displayName = profileName.isNotEmpty
         ? profileName.split(' ').first
         : (username ?? 'there');

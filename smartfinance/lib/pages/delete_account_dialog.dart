@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 
-/// Asks for the password, then deletes the logged-in account and all its data
-/// from this phone. Pops true once the account is gone.
+/// Asks for the password (or, for a Google account, to choose the Google
+/// account again), then deletes the logged-in account and all its data from
+/// this phone. Pops true once the account is gone.
 class DeleteAccountDialog extends StatefulWidget {
   const DeleteAccountDialog({super.key});
 
@@ -14,7 +15,16 @@ class DeleteAccountDialog extends StatefulWidget {
 class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
   final _password = TextEditingController();
   bool _busy = false;
+  bool? _google; // null while loading
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    AuthService().isGoogleAccount().then((g) {
+      if (mounted) setState(() => _google = g);
+    });
+  }
 
   @override
   void dispose() {
@@ -23,7 +33,8 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
   }
 
   Future<void> _delete() async {
-    if (_password.text.isEmpty) {
+    final google = _google ?? false;
+    if (!google && _password.text.isEmpty) {
       setState(() => _error = 'Enter your password.');
       return;
     }
@@ -31,7 +42,8 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
       _busy = true;
       _error = null;
     });
-    final err = await AuthService().deleteAccount(password: _password.text);
+    final err = await AuthService()
+        .deleteAccount(password: google ? null : _password.text);
     if (!mounted) return;
     if (err == null) {
       Navigator.pop(context, true);
@@ -57,17 +69,25 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
                 'this phone: wallets, transactions, budgets, goals, loans, receipt '
                 'photos and your profile. It cannot be undone.'),
             const SizedBox(height: 16),
-            TextField(
-              controller: _password,
-              obscureText: true,
-              enabled: !_busy,
-              autofocus: true,
-              decoration: InputDecoration(
-                labelText: 'Password',
-                errorText: _error,
-              ),
-              onSubmitted: (_) => _delete(),
-            ),
+            if (_google == false)
+              TextField(
+                controller: _password,
+                obscureText: true,
+                enabled: !_busy,
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: 'Password',
+                  errorText: _error,
+                ),
+                onSubmitted: (_) => _delete(),
+              )
+            else if (_google == true) ...[
+              const Text('To confirm, choose your Google account again.'),
+              if (_error != null) ...[
+                const SizedBox(height: 8),
+                Text(_error!, style: TextStyle(color: AppColors.danger)),
+              ],
+            ],
           ],
         ),
       ),
@@ -77,13 +97,14 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
           child: const Text('Cancel'),
         ),
         TextButton(
-          onPressed: _busy ? null : _delete,
+          onPressed: _busy || _google == null ? null : _delete,
           child: _busy
               ? const SizedBox(
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2))
-              : Text('Delete', style: TextStyle(color: AppColors.danger)),
+              : Text(_google == true ? 'Confirm with Google' : 'Delete',
+                  style: TextStyle(color: AppColors.danger)),
         ),
       ],
     );

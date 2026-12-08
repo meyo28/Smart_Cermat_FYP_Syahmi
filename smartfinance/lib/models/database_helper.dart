@@ -105,7 +105,7 @@ class DatabaseHelper {
     final path = join(await getDatabasesPath(), fileName);
     return await openDatabase(
       path,
-      version: 10,
+      version: 11,
       onCreate: (db, version) async {
         await _createV1(db);
         await _createV2(db);
@@ -117,6 +117,7 @@ class DatabaseHelper {
         await _createV8(db);
         await _createV9(db);
         await _createV10(db);
+        await _createV11(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createV2(db);
@@ -128,6 +129,7 @@ class DatabaseHelper {
         if (oldVersion < 8) await _createV8(db);
         if (oldVersion < 9) await _createV9(db);
         if (oldVersion < 10) await _createV10(db);
+        if (oldVersion < 11) await _createV11(db);
       },
     );
   }
@@ -321,6 +323,21 @@ class DatabaseHelper {
   /// DB v10: profile photo (path of a file in the app's own storage).
   Future<void> _createV10(Database db) async {
     await _safeAddColumn(db, 'user_profile', 'photoPath TEXT');
+  }
+
+  /// DB v11: "Continue with Google". `provider` is 'password' or 'google';
+  /// Google accounts keep the Google email and name for display, and have no
+  /// password (empty hash and salt).
+  Future<void> _createV11(Database db) async {
+    // Only the shared database is sure to have the users table; an account's
+    // own file may not, and ALTER TABLE on a missing table would fail the open.
+    final hasUsers = (await db.rawQuery(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'users'"))
+        .isNotEmpty;
+    if (!hasUsers) return;
+    await _safeAddColumn(db, 'users', "provider TEXT NOT NULL DEFAULT 'password'");
+    await _safeAddColumn(db, 'users', 'email TEXT');
+    await _safeAddColumn(db, 'users', 'displayName TEXT');
   }
 
   Future<void> _safeAddColumn(
@@ -694,6 +711,13 @@ class DatabaseHelper {
       where: 'username = ?',
       whereArgs: [username],
     );
+  }
+
+  /// Updates columns of a login row (e.g. a Google account's email and name).
+  Future<void> updateUser(String username, Map<String, dynamic> values) async {
+    final db = await _auth;
+    await db.update('users', values,
+        where: 'username = ?', whereArgs: [username]);
   }
 
   Future<bool> usernameExists(String username) async {

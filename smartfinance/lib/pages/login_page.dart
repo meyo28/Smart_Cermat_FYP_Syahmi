@@ -59,6 +59,23 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  Future<void> _google() async {
+    setState(() {
+      _error = null;
+      _loading = true;
+    });
+    final err = await AuthService().signInWithGoogle();
+    if (!mounted) return;
+    if (err != null) {
+      setState(() {
+        _error = err;
+        _loading = false;
+      });
+    } else {
+      widget.onAuthSuccess();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -189,6 +206,41 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                   ),
                 ),
+                if (AuthService().googleAvailable) ...[
+                  const SizedBox(height: 20),
+                  Row(children: [
+                    Expanded(child: Divider(color: AppColors.border)),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text('or',
+                          style: TextStyle(color: AppColors.textMuted)),
+                    ),
+                    Expanded(child: Divider(color: AppColors.border)),
+                  ]),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    height: 50,
+                    child: OutlinedButton.icon(
+                      key: const Key('google-sign-in'),
+                      onPressed: _loading ? null : _google,
+                      icon: Text('G',
+                          style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.text)),
+                      label: Text('Continue with Google',
+                          style: TextStyle(
+                              color: AppColors.text,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600)),
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: AppColors.border),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 16),
 
                 TextButton(

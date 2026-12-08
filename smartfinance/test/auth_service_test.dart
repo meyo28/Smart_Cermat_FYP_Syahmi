@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smartfinance/models/database_helper.dart';
 import 'package:smartfinance/services/auth_service.dart';
+import 'package:smartfinance/services/google_auth.dart';
 import 'package:smartfinance/services/password_hasher.dart';
 import 'test_db_setup.dart';
 
@@ -175,6 +176,108 @@ void main() {
     });
   });
 
+  group('continue with Google', () {
+    late _FakeGoogle google;
+    setUp(() {
+      google = _FakeGoogle();
+      auth.google = google;
+    });
+    tearDown(() async {
+      await auth.logout();
+      auth.google = google; // keep the fake; the real plugin needs a phone
+    });
+
+    test('first sign-in creates a local account named after the Google user',
+        () async {
+      google.next = GoogleUser(
+          id: uniqueUser('g'), email: 'aina@gmail.com', name: 'Aina Sofea');
+      expect(await auth.signInWithGoogle(), isNull);
+
+      final u = await auth.currentUsername();
+      expect(u, '${AuthService.googlePrefix}${google.next!.id}');
+      expect(await auth.isGoogleAccount(), isTrue);
+      expect(await auth.currentDisplayName(), 'Aina Sofea');
+      final row = (await db.getUserByUsername(u!))!;
+      expect(row['provider'], 'google');
+      expect(row['email'], 'aina@gmail.com');
+      expect(row['passwordHash'], '');
+
+      await db.useUser(u);
+      expect((await db.getProfile())!['name'], 'Aina Sofea');
+    });
+
+    test('signing in again opens the same account and keeps its data',
+        () async {
+      final id = uniqueUser('g');
+      google.next = GoogleUser(id: id, email: 'old@gmail.com', name: 'Ali');
+      await auth.signInWithGoogle();
+      final u = (await auth.currentUsername())!;
+      await db.useUser(u);
+      await db.insertTransaction({
+        'title': 'Kopi',
+        'amount': -4.5,
+        'date': DateTime.now().toIso8601String(),
+      });
+      await auth.logout();
+      expect(google.signOuts, 1, reason: 'logout forgets the Google account');
+
+      google.next = GoogleUser(id: id, email: 'new@gmail.com', name: 'Ali');
+      expect(await auth.signInWithGoogle(), isNull);
+      expect(await auth.currentUsername(), u);
+      await db.useUser(u);
+      expect(await db.hasAnyTransactions(), isTrue);
+      expect((await db.getUserByUsername(u))!['email'], 'new@gmail.com');
+    });
+
+    test('without a name, the email is used', () async {
+      google.next = GoogleUser(id: uniqueUser('g'), email: 'x@gmail.com');
+      await auth.signInWithGoogle();
+      expect(await auth.currentDisplayName(), 'x@gmail.com');
+    });
+
+    test('cancelling or failing does not log anyone in', () async {
+      google.error = GoogleSignInCancelled();
+      expect(await auth.signInWithGoogle(), 'Google sign-in was cancelled.');
+      google.error = const GoogleSignInFailed('No connection.');
+      expect(await auth.signInWithGoogle(), 'No connection.');
+      expect(await auth.currentUsername(), isNull);
+    });
+
+    test('a Google account cannot be opened or claimed with a password',
+        () async {
+      google.next = GoogleUser(id: uniqueUser('g'), email: 'g@gmail.com');
+      await auth.signInWithGoogle();
+      final u = (await auth.currentUsername())!;
+      await auth.logout();
+
+      expect(await auth.login(username: u, password: ''),
+          contains('uses Google'));
+      expect(await auth.signUp(username: 'google:123', password: 'password1'),
+          'That username is not allowed.');
+    });
+
+    test('deleting needs the same Google account', () async {
+      final id = uniqueUser('g');
+      google.next = GoogleUser(id: id, email: 'me@gmail.com');
+      await auth.signInWithGoogle();
+      final u = (await auth.currentUsername())!;
+
+      google.next = GoogleUser(id: uniqueUser('other'), email: 'you@gmail.com');
+      expect(await auth.deleteAccount(), contains('different Google account'));
+      expect(await db.getUserByUsername(u), isNotNull);
+
+      google.error = GoogleSignInCancelled();
+      expect(await auth.deleteAccount(), 'Google confirmation was cancelled.');
+      expect(await db.getUserByUsername(u), isNotNull);
+
+      google.error = null;
+      google.next = GoogleUser(id: id, email: 'me@gmail.com');
+      expect(await auth.deleteAccount(), isNull);
+      expect(await db.getUserByUsername(u), isNull);
+      expect(await auth.currentUsername(), isNull);
+    });
+  });
+
   group('accounts made before the PBKDF2 upgrade', () {
     // Exactly what the old app stored.
     Future<String> createLegacyUser(String password) async {
@@ -227,4 +330,23 @@ void main() {
       expect(after['salt'], before['salt']);
     });
   });
+}
+
+/// Stands in for the Google account picker.
+class _FakeGoogle implements GoogleAuth {
+  GoogleUser? next;
+  Exception? error;
+  int signOuts = 0;
+
+  @override
+  bool get available => true;
+
+  @override
+  Future<GoogleUser> signIn() async {
+    if (error != null) throw error!;
+    return next!;
+  }
+
+  @override
+  Future<void> signOut() async => signOuts++;
 }
