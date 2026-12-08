@@ -5,6 +5,7 @@ import '../models/database_helper.dart';
 import '../models/loan.dart';
 import '../models/wallet_state.dart';
 import '../services/gemini_service.dart';
+import '../services/offline_coach.dart';
 import '../theme/app_theme.dart';
 
 class AIPage extends StatefulWidget {
@@ -48,13 +49,27 @@ class _AIPageState extends State<AIPage> {
         : '$query\n\n(Context: this is the "$walletLabel" wallet only.)';
     // Loans are not tied to one wallet, so the coach always sees all of them.
     final db = DatabaseHelper();
-    final loanSummary = loansForAi(
-      await db.getLoans(),
-      await db.getMonthlyIncomeEstimate(),
-      DateTime.now(),
-    );
+    final loans = await db.getLoans();
+    final income = await db.getMonthlyIncomeEstimate();
+    final loanSummary = loansForAi(loans, income, DateTime.now());
     final response = await GeminiService()
         .chatWithData(scopedQuery, txs, loanSummary: loanSummary);
+
+    // No AI answer: still give a summary worked out on the phone.
+    String? fallback;
+    if (response == null) {
+      final now = DateTime.now();
+      final monthKey = '${now.year}-${now.month.toString().padLeft(2, '0')}';
+      fallback = OfflineCoach.summary(
+        transactions: txs,
+        budgets: await db.getBudgets(monthKey, walletId: ws.activeWalletId),
+        loans: loans,
+        monthlyIncome: income,
+        now: now,
+        malay: OfflineCoach.looksMalay(query),
+      );
+    }
+    if (!mounted) return;
 
     setState(() {
       _isLoading = false;
@@ -68,7 +83,9 @@ class _AIPageState extends State<AIPage> {
       } else {
         _messages.add({
           'role': 'ai',
-          'text': _failureMessage(),
+          'text': fallback == null
+              ? _failureMessage()
+              : '${_failureMessage()}\n\n$fallback',
         });
       }
     });
@@ -93,7 +110,7 @@ class _AIPageState extends State<AIPage> {
         return "The AI feature isn't set up on the server yet.";
       case AiFailure.unavailable:
       case AiFailure.none:
-        return 'Sorry, I could not process that. Please check your connection.';
+        return "Sorry, I couldn't reach the AI. Please check your connection.";
     }
   }
 
