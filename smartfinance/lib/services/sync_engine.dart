@@ -48,7 +48,21 @@ class SyncEngine {
       'title', 'category', 'amount', 'date', 'isScanned', 'note', //
       'account', 'paymentMethod',
     ],
+    'budgets': ['category', 'monthlyLimit', 'month'],
+    'goals': [
+      'name', 'target', 'saved', 'deadline', 'startDate', 'endDate', 'design', //
+    ],
+    'loans': [
+      'name', 'provider', 'installmentAmount', 'totalInstallments', //
+      'paidInstallments', 'nextDueDate', 'dueDay', 'reminderDays', 'note',
+      'createdAt',
+    ],
+    'user_profile': ['name', 'monthlyIncome', 'currency'],
   };
+
+  /// Records that belong to a wallet. In the cloud they name it by uuid, as
+  /// the number differs from phone to phone.
+  static const _inWallet = {'transactions', 'budgets', 'loans'};
 
   static const _batch = 400; // Firestore takes at most 500 writes at once
 
@@ -108,7 +122,9 @@ class SyncEngine {
 
     var dropped = false;
     for (final w in await txn.query('wallets',
-        where: "name = 'Cash' AND type = 'cash' AND startingBalance = 0")) {
+        where: "name = 'Cash' AND type = 'cash' AND startingBalance = 0 "
+            'AND id NOT IN (SELECT wallet_id FROM loans '
+            'WHERE wallet_id IS NOT NULL)')) {
       final uuid = w['uuid'] as String;
       if (incoming.containsKey(uuid)) continue; // it is the cloud's own
       await txn.delete('wallets', where: 'uuid = ?', whereArgs: [uuid]);
@@ -156,7 +172,7 @@ class SyncEngine {
       'uuid': uuid,
       'updatedAt': theirs,
     };
-    if (table == 'transactions') {
+    if (_inWallet.contains(table)) {
       final wallet = data['walletUuid'] == null
           ? const <Map<String, Object?>>[]
           : await txn.query('wallets',
@@ -175,7 +191,24 @@ class SyncEngine {
       await txn.update(table, values, where: 'uuid = ?', whereArgs: [uuid]);
     }
     await _forget(txn, table, uuid, deletion: true);
+    if (table == 'budgets') await _keepNewestBudget(txn, values);
     return true;
+  }
+
+  /// Two phones can each set a budget for the same category and month. The
+  /// newer one stays; deleting the other is uploaded like any deletion.
+  Future<void> _keepNewestBudget(
+      Transaction txn, Map<String, Object?> budget) async {
+    final key = [budget['category'], budget['month'], budget['wallet_id']];
+    if (key.contains(null)) return;
+    final same = await txn.query('budgets',
+        where: 'category = ? AND month = ? AND wallet_id = ?',
+        whereArgs: key,
+        orderBy: 'updatedAt DESC, uuid DESC');
+    for (final older in same.skip(1)) {
+      await txn
+          .delete('budgets', where: 'uuid = ?', whereArgs: [older['uuid']]);
+    }
   }
 
   /// Nothing to upload for this record: it is as the cloud has it.
@@ -235,7 +268,7 @@ class SyncEngine {
       'updatedAt': row['updatedAt'],
       'deleted': false,
     };
-    if (table == 'transactions') {
+    if (_inWallet.contains(table)) {
       final wallet = await db.query('wallets',
           columns: ['uuid'], where: 'id = ?', whereArgs: [row['wallet_id']]);
       record['walletUuid'] = wallet.isEmpty ? null : wallet.first['uuid'];

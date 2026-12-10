@@ -187,6 +187,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     _walletKey.currentState?.reload();
     _reportsKey.currentState?.reload();
     _moreKey.currentState?.reload();
+    unawaited(LoanReminders.sync());
   }
 
   @override

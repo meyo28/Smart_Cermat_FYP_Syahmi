@@ -115,7 +115,7 @@ class DatabaseHelper {
     final path = join(await getDatabasesPath(), fileName);
     return await openDatabase(
       path,
-      version: 13,
+      version: 14,
       onCreate: (db, version) async {
         await _createV1(db);
         await _createV2(db);
@@ -130,6 +130,7 @@ class DatabaseHelper {
         await _createV11(db);
         await _createV12(db);
         await _createV13(db);
+        await _createV14(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createV2(db);
@@ -144,6 +145,7 @@ class DatabaseHelper {
         if (oldVersion < 11) await _createV11(db);
         if (oldVersion < 12) await _createV12(db);
         if (oldVersion < 13) await _createV13(db);
+        if (oldVersion < 14) await _createV14(db);
       },
     );
   }
@@ -459,6 +461,22 @@ class DatabaseHelper {
     }
     await db.execute('INSERT OR IGNORE INTO sync_pending '
         'SELECT tableName, uuid FROM sync_deletions');
+  }
+
+  /// An account has one profile, so every phone must give it the same uuid.
+  static const profileUuid = 'profile';
+
+  /// DB v14: the profile gets that fixed uuid.
+  Future<void> _createV14(Database db) async {
+    final hasProfile = (await db.rawQuery(
+            "SELECT 1 FROM sqlite_master WHERE name = 'user_profile'"))
+        .isNotEmpty;
+    if (!hasProfile) return;
+    await db.update('user_profile', {'uuid': profileUuid},
+        where: 'id = ?', whereArgs: [1]);
+    await db.delete('sync_pending',
+        where: 'tableName = ? AND uuid != ?',
+        whereArgs: ['user_profile', profileUuid]);
   }
 
   /// The account whose database is open, if any.
@@ -797,7 +815,8 @@ class DatabaseHelper {
     final db = await database;
     final existing = await db.query('user_profile', limit: 1);
     if (existing.isEmpty) {
-      await db.insert('user_profile', {'id': 1, ...profile});
+      await db.insert(
+          'user_profile', {'id': 1, 'uuid': profileUuid, ...profile});
     } else {
       await db.update('user_profile', profile, where: 'id = ?', whereArgs: [1]);
     }

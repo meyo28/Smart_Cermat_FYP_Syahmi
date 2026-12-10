@@ -51,7 +51,9 @@ void main() {
     final uuids = <String>{};
     for (final t in DatabaseHelper.syncedTables) {
       final r = (await rows(t)).single;
-      expect(r['uuid'], matches(RegExp(r'^[0-9a-f]{32}$')), reason: t);
+      expect(r['uuid'],
+          t == 'user_profile' ? 'profile' : matches(RegExp(r'^[0-9a-f]{32}$')),
+          reason: t);
       expect(DateTime.parse(r['updatedAt'] as String).isUtc, isTrue, reason: t);
       uuids.add(r['uuid'] as String);
     }

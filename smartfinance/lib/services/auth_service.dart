@@ -83,7 +83,9 @@ class AuthService {
       // Start the new account with the Google name in its profile.
       await db.useUser(u);
       if (((await db.getProfile())?['name'] as String?)?.trim().isEmpty ?? true) {
-        await db.saveProfile({'name': name});
+        // Dated long ago, so a real profile in the cloud replaces this one.
+        await db.saveProfile(
+            {'name': name, 'updatedAt': '1970-01-01T00:00:00.000Z'});
       }
     } else {
       await db.updateUser(u, {'email': g.email, 'displayName': name});

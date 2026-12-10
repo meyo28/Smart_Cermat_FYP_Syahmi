@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartfinance/models/database_helper.dart';
+import 'package:smartfinance/models/loan.dart';
 import 'package:smartfinance/services/sync_engine.dart';
 import 'test_db_setup.dart';
 
@@ -152,6 +153,65 @@ void main() {
     for (final phone in [phoneA, phoneB]) {
       final wallet = (await rows(phone, 'wallets')).single['id'];
       expect((await rows(phone, 'transactions')).single['wallet_id'], wallet);
+    }
+  });
+
+  test('budgets, goals, loans and the profile reach a new phone', () async {
+    final wallet = await startOnA();
+    await db.upsertBudget('Food', 300, '2026-12', walletId: wallet);
+    await db.insertGoal(
+        {'name': 'Laptop', 'target': 3000, 'saved': 50, 'imagePath': '/a.jpg'});
+    await db.insertLoan(Loan(
+      name: 'Phone',
+      provider: 'Atome',
+      installmentAmount: 50,
+      totalInstallments: 3,
+      paidInstallments: 1,
+      nextDueDate: DateTime(2026, 12, 15),
+      dueDay: 15,
+      walletId: wallet,
+    ));
+    await db.saveProfile({'name': 'Ali', 'monthlyIncome': 2000});
+    await sync(phoneA);
+
+    // What a first Google sign-in leaves on a new phone.
+    await db.useUser(phoneB);
+    await db.saveProfile(
+        {'name': 'Google Name', 'updatedAt': '1970-01-01T00:00:00.000Z'});
+    await sync(phoneB);
+
+    final walletB = (await rows(phoneB, 'wallets')).single['id'];
+    expect((await rows(phoneB, 'budgets')).single['wallet_id'], walletB);
+    final goal = (await rows(phoneB, 'goals')).single;
+    expect([goal['name'], goal['saved'], goal['imagePath']], ['Laptop', 50, null]);
+    final loan = (await rows(phoneB, 'loans')).single;
+    expect([loan['paidInstallments'], loan['wallet_id']], [1, walletB]);
+    final profile = (await rows(phoneB, 'user_profile')).single;
+    expect([profile['name'], profile['monthlyIncome']], ['Ali', 2000]);
+
+    await tick();
+    await db.saveProfile({'monthlyIncome': 2500});
+    await sync(phoneB);
+    await sync(phoneA);
+    expect((await rows(phoneA, 'user_profile')).single['monthlyIncome'], 2500);
+  });
+
+  test('the same budget set on two phones leaves only the newer', () async {
+    final wallet = await startOnA();
+    await sync(phoneB);
+    final walletB = (await rows(phoneB, 'wallets')).single['id'] as int;
+
+    await db.useUser(phoneA);
+    await db.upsertBudget('Food', 300, '2026-12', walletId: wallet);
+    await tick();
+    await db.useUser(phoneB);
+    await db.upsertBudget('Food', 400, '2026-12', walletId: walletB);
+
+    for (final phone in [phoneA, phoneB, phoneA, phoneB]) {
+      await sync(phone);
+    }
+    for (final phone in [phoneA, phoneB]) {
+      expect((await rows(phone, 'budgets')).map((b) => b['monthlyLimit']), [400]);
     }
   });
 }

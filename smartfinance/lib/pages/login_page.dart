@@ -264,7 +264,7 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 24),
                 Text(
                   AuthService().cloudAvailable
-                      ? 'Google accounts back up wallets and transactions online.\n'
+                      ? 'Google accounts back up their records online, not photos.\n'
                           'Password accounts stay on this device.'
                       : 'Local account only. Your data stays on this device.',
                   textAlign: TextAlign.center,
