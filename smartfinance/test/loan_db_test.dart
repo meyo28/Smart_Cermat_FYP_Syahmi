@@ -264,7 +264,7 @@ void main() {
       expect(profile['name'], 'Old Name');
 
       final dbh = await db.database;
-      expect(await dbh.getVersion(), 11);
+      expect(await dbh.getVersion(), 13);
     });
   });
 }

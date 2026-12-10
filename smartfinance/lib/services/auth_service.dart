@@ -1,8 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/database_helper.dart';
+import 'cloud_account.dart';
 import 'google_auth.dart';
 import 'password_hasher.dart';
+import 'sync_engine.dart';
+import 'sync_service.dart';
 
 class AuthService {
   static final AuthService _instance = AuthService._internal();
@@ -20,6 +23,36 @@ class AuthService {
   GoogleAuth google = PluginGoogleAuth();
 
   bool get googleAvailable => google.available;
+
+  /// Replaced by a fake in tests.
+  @visibleForTesting
+  CloudAccount cloudAccount = FirebaseCloudAccount();
+
+  bool get cloudAvailable => cloudAccount.available;
+
+  /// Where the logged-in account's records are kept in the cloud, or null for
+  /// password accounts and when Firebase is not signed in as that account.
+  Future<RemoteStore?> cloudStore() async {
+    final u = await currentUsername();
+    if (!cloudAvailable || u == null || !u.startsWith(googlePrefix)) {
+      return null;
+    }
+    return cloudAccount.storeFor(u.substring(googlePrefix.length));
+  }
+
+  static const _cloudTimeout = Duration(seconds: 10);
+  // Longer, as every cloud record is removed first.
+  static const _cloudDeleteTimeout = Duration(seconds: 60);
+
+  /// Runs a Firebase step that must not stop the app from working offline.
+  Future<void> _tryCloud(Future<void> Function() step) async {
+    if (!cloudAccount.available) return;
+    try {
+      await step().timeout(_cloudTimeout);
+    } catch (e) {
+      debugPrint('Cloud sign-in step failed: $e');
+    }
+  }
 
   /// Signs in with Google, creating the local account the first time.
   /// Returns null on success, or an error message.
@@ -57,6 +90,8 @@ class AuthService {
     }
 
     await _saveSession(u);
+    final token = g.idToken;
+    if (token != null) await _tryCloud(() => cloudAccount.signIn(token));
     return null;
   }
 
@@ -139,6 +174,21 @@ class AuthService {
         if ('$googlePrefix${g.id}' != u) {
           return 'That is a different Google account. Choose ${row['email'] ?? 'the one you signed in with'}.';
         }
+        // The cloud sign-in goes first: if it can't be removed, nothing is
+        // deleted and the user can try again.
+        final token = g.idToken;
+        if (cloudAccount.available && token != null) {
+          // A sync running now could upload records again.
+          await SyncService.instance.pause();
+          try {
+            await cloudAccount.delete(token).timeout(_cloudDeleteTimeout);
+          } catch (e) {
+            debugPrint('Could not delete the cloud account: $e');
+            return "Couldn't delete your cloud account. Check your connection and try again.";
+          } finally {
+            SyncService.instance.resume();
+          }
+        }
       } on GoogleSignInCancelled {
         return 'Google confirmation was cancelled.';
       } on GoogleSignInFailed catch (e) {
@@ -163,7 +213,10 @@ class AuthService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_sessionKey);
     // So the next person on this phone gets the account picker.
-    if (u != null && u.startsWith(googlePrefix)) await google.signOut();
+    if (u != null && u.startsWith(googlePrefix)) {
+      await _tryCloud(cloudAccount.signOut);
+      await google.signOut();
+    }
   }
 
   Future<String?> currentUsername() async {
