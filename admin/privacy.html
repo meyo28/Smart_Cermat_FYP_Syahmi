@@ -51,11 +51,11 @@
 <!-- ===================================================================== -->
 <section id="en" lang="en">
   <h1>SmartCermat Privacy Policy</h1>
-  <p class="muted">Last updated: 9 December 2026</p>
+  <p class="muted">Last updated: 15 December 2026</p>
   <nav class="langs"><a href="#en">English</a><a href="#bm">Bahasa Malaysia</a></nav>
 
   <p>SmartCermat is a personal finance and financial literacy app for young
-  Malaysians, developed by [DEVELOPER NAME] as a Final Year Project at Universiti
+  Malaysians, developed by Khairin Syahmi as a Final Year Project at Universiti
   Teknikal Malaysia Melaka (UTeM). This policy explains what data the app uses,
   where it goes, and the choices you have. We handle personal data in line with
   Malaysia's Personal Data Protection Act 2010 (PDPA).</p>
@@ -63,19 +63,25 @@
   <div class="summary">
     <h3>In short</h3>
     <ul>
-      <li>Your account, transactions, wallets, budgets, goals, loans and photos are
-        stored <strong>only on your phone</strong>. We do not have a copy.</li>
-      <li>Data leaves your phone only when you use an AI feature, send feedback, or
+      <li>If you use a <strong>username and password</strong> account, everything you
+        enter is stored <strong>only on your phone</strong>. We do not have a copy.</li>
+      <li>If you use <strong>Continue with Google</strong>, a copy of your records
+        (wallets, transactions, budgets, goals, loans and profile) is also saved in
+        a private space in Google Firebase, so it is backed up and follows you to
+        another phone. Only you can read it. Photos stay on your phone.</li>
+      <li>Data also leaves your phone when you use an AI feature, send feedback, or
         when the app downloads articles and announcements.</li>
       <li>No ads, no tracking, no analytics tools, and we never sell your data.</li>
       <li>You can delete your account and all its data at any time in
-        <strong>More &rarr; Delete Account</strong>.</li>
+        <strong>More &rarr; Delete Account</strong>. This also erases your cloud
+        copy.</li>
     </ul>
   </div>
 
-  <h2>1. Data that stays on your phone</h2>
-  <p>Everything you enter is saved in the app's private storage on your phone and
-  is not sent to us:</p>
+  <h2>1. Data on your phone</h2>
+  <p>Everything you enter is saved in the app's private storage on your phone. With a
+  username and password account, none of it is sent to us. With a Google account,
+  the records listed in section 2.2 are also copied to the cloud:</p>
   <ul>
     <li>your username and password (the password is stored only as a secure,
       salted hash), or, if you use <strong>Continue with Google</strong>, your
@@ -84,8 +90,11 @@
     <li>your profile details (such as name and monthly income) and profile photo;</li>
     <li>receipt photos you save with a transaction.</li>
   </ul>
-  <p>This data is not included in Android cloud backups. If you uninstall the app or
-  delete your account, it is erased from the phone and cannot be recovered.</p>
+  <p>Your password, receipt photos and profile photo never leave your phone. This
+  data is not included in Android cloud backups. If you uninstall the app, the
+  phone's copy is erased. A username and password account cannot be recovered
+  after that. A Google account can be restored from the cloud copy by signing in
+  again, unless you deleted the account.</p>
 
   <h2>2. Data that leaves your phone</h2>
 
@@ -113,13 +122,37 @@
   Policy</a>. Do not include information you do not want processed, such as full
   bank account or card numbers.</p>
 
-  <h3>2.2 Continue with Google (optional)</h3>
+  <h3>2.2 Continue with Google and cloud sync (optional)</h3>
   <p>If you choose to sign in with Google, Google confirms who you are and gives the
-  app your Google account ID, email address and name. These are kept only on your
-  phone to open your account and greet you. They are not sent to the SmartCermat
-  server. Google handles the sign-in under the
-  <a href="https://policies.google.com/privacy">Google Privacy Policy</a>. Signing in
-  with Google does not back up your data: your finances still stay on the phone.</p>
+  app your Google account ID, email address and name. These are kept on your phone
+  and are also held by <strong>Firebase Authentication</strong> (a Google service)
+  as your cloud sign-in. Signing in with Google switches on cloud sync. If you do
+  not want it, use a username and password account instead.</p>
+  <p>With sync on, the app copies these records to <strong>Cloud Firestore</strong>
+  (a Google Firebase database) under your own account, so they are backed up and
+  can be used on more than one phone:</p>
+  <table>
+    <tr><th>Record</th><th>What is copied</th></tr>
+    <tr><td>Wallets</td><td>Name, type, colour, icon, bank, card design and starting
+      balance.</td></tr>
+    <tr><td>Transactions</td><td>Title, category, amount, date, note, wallet,
+      payment method and whether it came from a scan.</td></tr>
+    <tr><td>Budgets and goals</td><td>Category, limit, month, goal name, target,
+      amount saved and dates.</td></tr>
+    <tr><td>Loans and BNPL</td><td>Plan name, provider, instalment amount, number of
+      instalments, how many are paid, due dates, reminder days and note.</td></tr>
+    <tr><td>Profile</td><td>Name, monthly income and currency.</td></tr>
+  </table>
+  <p>Not copied: your password, receipt photos and profile photo. Security rules
+  allow only you, signed in to your own Google account, to read or change your
+  records. They are not used for advertising or analytics. The Firebase project is
+  run by the developer, who can technically access the database for maintenance and
+  to fix problems, and does not look at your records for any other purpose. Google
+  stores the data on its servers, which may be outside Malaysia, under the
+  <a href="https://firebase.google.com/support/privacy">Firebase privacy
+  information</a> and the
+  <a href="https://policies.google.com/privacy">Google Privacy Policy</a>. Like any
+  online service, Firebase can see your device's IP address when it connects.</p>
 
   <h3>2.3 Voice input</h3>
   <p>When you use the microphone in Speak or Type, your phone's own speech
@@ -157,8 +190,8 @@
     <tr><td>Microphone</td><td>For voice input in Speak or Type. Only while you are
       speaking.</td></tr>
     <tr><td>Notifications</td><td>To remind you of loan and BNPL due dates.</td></tr>
-    <tr><td>Internet</td><td>For the AI features, feedback, articles and
-      announcements.</td></tr>
+    <tr><td>Internet</td><td>For the AI features, cloud sync, feedback, articles
+      and announcements.</td></tr>
   </table>
   <p>You can turn any permission off in your phone's settings. The rest of the app
   keeps working.</p>
@@ -174,6 +207,8 @@
   <ul>
     <li>Data on your phone: until you delete it, delete your account, or uninstall
       the app.</li>
+    <li>Cloud copy (Google accounts): until you delete your account. It is not
+      removed when you only uninstall the app or sign out.</li>
     <li>Feedback: until it has been dealt with and is no longer useful for improving
       the app.</li>
     <li>AI usage numbers: as long as they are useful for running the service and
@@ -183,9 +218,11 @@
   <h2>6. Your choices and rights</h2>
   <ul>
     <li><strong>Delete your account:</strong> More &rarr; Delete Account erases your
-      account and all its data from the phone.</li>
-    <li><strong>Avoid sending data:</strong> you can use SmartCermat without the AI
-      features or feedback, and nothing about your finances leaves your phone.</li>
+      account and all its data from the phone and, for a Google account, from the
+      cloud.</li>
+    <li><strong>Avoid sending data:</strong> use a username and password account and
+      skip the AI features and feedback, and nothing about your finances leaves your
+      phone.</li>
     <li><strong>Access, correction and other requests:</strong> under the PDPA you may
       ask to access or correct your personal data, or withdraw your consent. Because
       feedback and usage numbers are not linked to your identity, we may not be able
@@ -194,22 +231,27 @@
   </ul>
 
   <h3 id="delete">How to delete your SmartCermat account</h3>
-  <p>Your account exists only on your phone, so you delete it in the app:</p>
+  <p>You delete your account in the app, with no need to contact us:</p>
   <ol>
     <li>Open SmartCermat and log in.</li>
     <li>Go to <strong>More</strong> and tap <strong>Delete Account</strong>.</li>
-    <li>Enter your password and tap <strong>Delete</strong>.</li>
+    <li>Enter your password and tap <strong>Delete</strong>. If you use Google, you
+      confirm with your Google account instead.</li>
   </ol>
   <p>This permanently erases the account and everything in it: wallets,
-  transactions, budgets, goals, loans, receipt photos and profile. Uninstalling the
-  app also erases all accounts on that phone. We hold no copy of your account data,
-  so there is nothing to delete on our side. To ask about feedback you sent, contact
-  us at the address below.</p>
+  transactions, budgets, goals, loans, receipt photos and profile. For a Google
+  account it also deletes your cloud records and your Firebase sign-in, which
+  needs an internet connection. If you are offline the app tells you and nothing is
+  deleted, so try again when connected. Uninstalling the app alone erases the
+  phone's copy but not the cloud copy. To ask about feedback you sent, or if you
+  cannot use the app, contact us at the address below.</p>
 
   <h2>7. Security</h2>
-  <p>All data sent between the app and our server is encrypted (HTTPS). The AI key is
-  kept on the server, not inside the app. Data on your phone is protected by
-  Android's app storage, so other apps cannot read it.</p>
+  <p>All data sent between the app and our server, and between the app and Firebase,
+  is encrypted (HTTPS). Cloud records are protected by Firebase security rules that
+  let only their owner reach them. The AI key is kept on the server, not inside the
+  app. Data on your phone is protected by Android's app storage, so other apps
+  cannot read it.</p>
 
   <h2>8. Children</h2>
   <p>SmartCermat is intended for users aged 18 and over. We do not knowingly collect
@@ -220,7 +262,7 @@
   Important changes will also be announced in the app.</p>
 
   <h2>10. Contact</h2>
-  <p>Questions or requests about your privacy: <strong>[CONTACT EMAIL]</strong></p>
+  <p>Questions or requests about your privacy: <strong>taufiq33992@gmail.com</strong></p>
 </section>
 
 <hr>
@@ -230,11 +272,11 @@
 <!-- ===================================================================== -->
 <section id="bm" lang="ms">
   <h1>Dasar Privasi SmartCermat</h1>
-  <p class="muted">Kemas kini terakhir: 9 Disember 2026</p>
+  <p class="muted">Kemas kini terakhir: 15 Disember 2026</p>
   <nav class="langs"><a href="#en">English</a><a href="#bm">Bahasa Malaysia</a></nav>
 
   <p>SmartCermat ialah aplikasi pengurusan kewangan peribadi dan literasi kewangan
-  untuk belia Malaysia, dibangunkan oleh [DEVELOPER NAME] sebagai Projek Tahun Akhir
+  untuk belia Malaysia, dibangunkan oleh Khairin Syahmi sebagai Projek Tahun Akhir
   di Universiti Teknikal Malaysia Melaka (UTeM). Dasar ini menerangkan data yang
   digunakan oleh aplikasi, ke mana data itu dihantar, dan pilihan yang anda ada. Kami
   mengendalikan data peribadi selaras dengan Akta Perlindungan Data Peribadi 2010
@@ -243,21 +285,29 @@
   <div class="summary">
     <h3>Ringkasnya</h3>
     <ul>
-      <li>Akaun, transaksi, dompet, bajet, matlamat simpanan, pinjaman dan gambar anda
-        disimpan <strong>hanya di dalam telefon anda</strong>. Kami tidak mempunyai
-        salinannya.</li>
-      <li>Data hanya keluar dari telefon apabila anda menggunakan ciri AI, menghantar
+      <li>Jika anda menggunakan akaun <strong>nama pengguna dan kata laluan</strong>,
+        semua yang anda masukkan disimpan <strong>hanya di dalam telefon
+        anda</strong>. Kami tidak mempunyai salinannya.</li>
+      <li>Jika anda menggunakan <strong>Continue with Google</strong>, satu salinan
+        rekod anda (dompet, transaksi, bajet, matlamat, pinjaman dan profil) turut
+        disimpan di ruang peribadi dalam Google Firebase, supaya ia disandarkan dan
+        mengikut anda ke telefon lain. Hanya anda boleh membacanya. Gambar kekal di
+        dalam telefon anda.</li>
+      <li>Data juga keluar dari telefon apabila anda menggunakan ciri AI, menghantar
         maklum balas, atau apabila aplikasi memuat turun artikel dan pengumuman.</li>
       <li>Tiada iklan, tiada penjejakan, tiada alat analitik, dan kami tidak sekali-kali
         menjual data anda.</li>
       <li>Anda boleh memadam akaun dan semua datanya pada bila-bila masa di
-        <strong>More &rarr; Delete Account</strong>.</li>
+        <strong>More &rarr; Delete Account</strong>. Ini turut memadam salinan awan
+        anda.</li>
     </ul>
   </div>
 
-  <h2>1. Data yang kekal di dalam telefon anda</h2>
-  <p>Semua yang anda masukkan disimpan dalam storan peribadi aplikasi di telefon anda
-  dan tidak dihantar kepada kami:</p>
+  <h2>1. Data di dalam telefon anda</h2>
+  <p>Semua yang anda masukkan disimpan dalam storan peribadi aplikasi di telefon anda.
+  Dengan akaun nama pengguna dan kata laluan, tiada satu pun dihantar kepada kami.
+  Dengan akaun Google, rekod yang disenaraikan dalam bahagian 2.2 turut disalin ke
+  awan:</p>
   <ul>
     <li>nama pengguna dan kata laluan anda (kata laluan disimpan hanya dalam bentuk
       cincangan (hash) bergaram yang selamat), atau, jika anda menggunakan
@@ -268,9 +318,12 @@
       profil;</li>
     <li>gambar resit yang anda simpan bersama transaksi.</li>
   </ul>
-  <p>Data ini tidak dimasukkan ke dalam sandaran awan Android. Jika anda menyahpasang
-  aplikasi atau memadam akaun, data ini akan dipadam dari telefon dan tidak boleh
-  dipulihkan.</p>
+  <p>Kata laluan, gambar resit dan gambar profil anda tidak sekali-kali keluar dari
+  telefon. Data ini tidak dimasukkan ke dalam sandaran awan Android. Jika anda
+  menyahpasang aplikasi, salinan di telefon akan dipadam. Akaun nama pengguna dan
+  kata laluan tidak boleh dipulihkan selepas itu. Akaun Google boleh dipulihkan
+  daripada salinan awan dengan log masuk semula, kecuali jika anda telah memadam
+  akaun tersebut.</p>
 
   <h2>2. Data yang keluar dari telefon anda</h2>
 
@@ -299,14 +352,40 @@
   Google</a>. Jangan masukkan maklumat yang anda tidak mahu diproses, seperti nombor
   akaun bank atau nombor kad penuh.</p>
 
-  <h3>2.2 Continue with Google (pilihan)</h3>
+  <h3>2.2 Continue with Google dan sync awan (pilihan)</h3>
   <p>Jika anda memilih untuk log masuk dengan Google, Google mengesahkan identiti anda
   dan memberikan aplikasi ID akaun Google, alamat e-mel dan nama anda. Maklumat ini
-  disimpan hanya di dalam telefon anda untuk membuka akaun dan menyapa anda. Ia tidak
-  dihantar ke pelayan SmartCermat. Google mengendalikan log masuk di bawah
-  <a href="https://policies.google.com/privacy">Dasar Privasi Google</a>. Log masuk
-  dengan Google tidak menyandarkan data anda: maklumat kewangan anda tetap kekal di
-  dalam telefon.</p>
+  disimpan di dalam telefon anda dan turut dipegang oleh <strong>Firebase
+  Authentication</strong> (perkhidmatan Google) sebagai log masuk awan anda. Log
+  masuk dengan Google menghidupkan sync awan. Jika anda tidak mahukannya, gunakan
+  akaun nama pengguna dan kata laluan.</p>
+  <p>Apabila sync dihidupkan, aplikasi menyalin rekod berikut ke <strong>Cloud
+  Firestore</strong> (pangkalan data Google Firebase) di bawah akaun anda sendiri,
+  supaya ia disandarkan dan boleh digunakan pada lebih daripada satu telefon:</p>
+  <table>
+    <tr><th>Rekod</th><th>Apa yang disalin</th></tr>
+    <tr><td>Dompet</td><td>Nama, jenis, warna, ikon, bank, reka bentuk kad dan baki
+      permulaan.</td></tr>
+    <tr><td>Transaksi</td><td>Tajuk, kategori, jumlah, tarikh, nota, dompet, kaedah
+      pembayaran dan sama ada ia datang daripada imbasan.</td></tr>
+    <tr><td>Bajet dan matlamat</td><td>Kategori, had, bulan, nama matlamat, sasaran,
+      jumlah simpanan dan tarikh.</td></tr>
+    <tr><td>Pinjaman dan BNPL</td><td>Nama pelan, penyedia, jumlah ansuran, bilangan
+      ansuran, berapa yang telah dibayar, tarikh akhir bayaran, hari peringatan dan
+      nota.</td></tr>
+    <tr><td>Profil</td><td>Nama, pendapatan bulanan dan mata wang.</td></tr>
+  </table>
+  <p>Tidak disalin: kata laluan, gambar resit dan gambar profil anda. Peraturan
+  keselamatan membenarkan hanya anda, yang log masuk ke akaun Google anda sendiri,
+  untuk membaca atau mengubah rekod anda. Rekod ini tidak digunakan untuk pengiklanan
+  atau analitik. Projek Firebase dikendalikan oleh pembangun, yang secara teknikal
+  boleh mengakses pangkalan data untuk penyelenggaraan dan membaiki masalah, dan
+  tidak melihat rekod anda untuk tujuan lain. Google menyimpan data di pelayannya,
+  yang mungkin di luar Malaysia, tertakluk kepada
+  <a href="https://firebase.google.com/support/privacy">maklumat privasi Firebase</a>
+  dan <a href="https://policies.google.com/privacy">Dasar Privasi Google</a>. Seperti
+  mana-mana perkhidmatan dalam talian, Firebase boleh melihat alamat IP peranti anda
+  semasa ia bersambung.</p>
 
   <h3>2.3 Input suara</h3>
   <p>Apabila anda menggunakan mikrofon dalam Speak or Type, perkhidmatan pengecaman
@@ -349,8 +428,8 @@
       bercakap.</td></tr>
     <tr><td>Pemberitahuan</td><td>Untuk mengingatkan anda tentang tarikh akhir bayaran
       pinjaman dan BNPL.</td></tr>
-    <tr><td>Internet</td><td>Untuk ciri AI, maklum balas, artikel dan
-      pengumuman.</td></tr>
+    <tr><td>Internet</td><td>Untuk ciri AI, sync awan, maklum balas, artikel
+      dan pengumuman.</td></tr>
   </table>
   <p>Anda boleh mematikan mana-mana kebenaran dalam tetapan telefon anda. Bahagian lain
   aplikasi akan terus berfungsi.</p>
@@ -367,6 +446,8 @@
   <ul>
     <li>Data di dalam telefon anda: sehingga anda memadamnya, memadam akaun, atau
       menyahpasang aplikasi.</li>
+    <li>Salinan awan (akaun Google): sehingga anda memadam akaun anda. Ia tidak
+      dipadam jika anda hanya menyahpasang aplikasi atau log keluar.</li>
     <li>Maklum balas: sehingga ia telah diuruskan dan tidak lagi berguna untuk
       menambah baik aplikasi.</li>
     <li>Angka penggunaan AI: selagi ia berguna untuk menjalankan perkhidmatan dan
@@ -376,10 +457,10 @@
   <h2>6. Pilihan dan hak anda</h2>
   <ul>
     <li><strong>Padam akaun anda:</strong> More &rarr; Delete Account memadam akaun
-      anda dan semua datanya dari telefon.</li>
-    <li><strong>Elak menghantar data:</strong> anda boleh menggunakan SmartCermat tanpa
-      ciri AI atau maklum balas, dan tiada maklumat kewangan anda akan keluar dari
-      telefon.</li>
+      anda dan semua datanya dari telefon dan, bagi akaun Google, dari awan.</li>
+    <li><strong>Elak menghantar data:</strong> gunakan akaun nama pengguna dan kata
+      laluan serta tidak menggunakan ciri AI dan maklum balas, dan tiada maklumat
+      kewangan anda akan keluar dari telefon.</li>
     <li><strong>Akses, pembetulan dan permintaan lain:</strong> di bawah PDPA, anda
       boleh meminta untuk mengakses atau membetulkan data peribadi anda, atau menarik
       balik persetujuan anda. Oleh kerana maklum balas dan angka penggunaan tidak
@@ -388,24 +469,28 @@
   </ul>
 
   <h3 id="padam">Cara memadam akaun SmartCermat anda</h3>
-  <p>Akaun anda hanya wujud di dalam telefon anda, jadi anda memadamnya dalam
-  aplikasi:</p>
+  <p>Anda memadam akaun dalam aplikasi, tanpa perlu menghubungi kami:</p>
   <ol>
     <li>Buka SmartCermat dan log masuk.</li>
     <li>Pergi ke <strong>More</strong> dan tekan <strong>Delete Account</strong>.</li>
-    <li>Masukkan kata laluan anda dan tekan <strong>Delete</strong>.</li>
+    <li>Masukkan kata laluan anda dan tekan <strong>Delete</strong>. Jika anda
+      menggunakan Google, anda mengesahkannya dengan akaun Google anda.</li>
   </ol>
   <p>Ini akan memadam akaun dan semua kandungannya secara kekal: dompet, transaksi,
-  bajet, matlamat, pinjaman, gambar resit dan profil. Menyahpasang aplikasi juga
-  akan memadam semua akaun di telefon tersebut. Kami tidak menyimpan sebarang salinan
-  data akaun anda, jadi tiada apa-apa untuk dipadam di pihak kami. Untuk bertanya
-  tentang maklum balas yang anda hantar, hubungi kami di alamat di bawah.</p>
+  bajet, matlamat, pinjaman, gambar resit dan profil. Bagi akaun Google, ia turut
+  memadam rekod awan dan log masuk Firebase anda, yang memerlukan sambungan
+  internet. Jika anda tiada talian, aplikasi akan memberitahu dan tiada apa-apa
+  dipadam, jadi cuba lagi apabila bersambung. Menyahpasang aplikasi sahaja memadam
+  salinan di telefon tetapi bukan salinan awan. Untuk bertanya tentang maklum balas
+  yang anda hantar, atau jika anda tidak dapat menggunakan aplikasi, hubungi kami di
+  alamat di bawah.</p>
 
   <h2>7. Keselamatan</h2>
-  <p>Semua data yang dihantar antara aplikasi dan pelayan kami disulitkan (HTTPS).
-  Kunci AI disimpan di pelayan, bukan di dalam aplikasi. Data di dalam telefon anda
-  dilindungi oleh storan aplikasi Android, jadi aplikasi lain tidak boleh
-  membacanya.</p>
+  <p>Semua data yang dihantar antara aplikasi dan pelayan kami, dan antara aplikasi
+  dan Firebase, disulitkan (HTTPS). Rekod awan dilindungi oleh peraturan keselamatan
+  Firebase yang membenarkan hanya pemiliknya mengaksesnya. Kunci AI disimpan di
+  pelayan, bukan di dalam aplikasi. Data di dalam telefon anda dilindungi oleh
+  storan aplikasi Android, jadi aplikasi lain tidak boleh membacanya.</p>
 
   <h2>8. Kanak-kanak</h2>
   <p>SmartCermat ditujukan untuk pengguna berumur 18 tahun ke atas. Kami tidak dengan
@@ -416,7 +501,7 @@
   "Kemas kini terakhir". Perubahan penting juga akan diumumkan dalam aplikasi.</p>
 
   <h2>10. Hubungi kami</h2>
-  <p>Soalan atau permintaan berkaitan privasi anda: <strong>[CONTACT EMAIL]</strong></p>
+  <p>Soalan atau permintaan berkaitan privasi anda: <strong>taufiq33992@gmail.com</strong></p>
   <p class="muted">Sekiranya terdapat percanggahan antara versi Bahasa Inggeris dan
   Bahasa Malaysia, versi Bahasa Inggeris akan diguna pakai.</p>
 </section>
