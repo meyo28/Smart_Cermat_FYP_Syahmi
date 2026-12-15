@@ -111,17 +111,19 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: false
-  image_path: "assets/images/app_logo.png"
-  adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: "assets/images/app_logo.png"
+  # The emblem alone (no "SmartCermat" text): launcher masks and the splash
+  # circle would otherwise cut the wordmark off.
+  image_path: "assets/images/app_icon.png"
+  adaptive_icon_background: "#000000"
+  adaptive_icon_foreground: "assets/images/app_icon_foreground.png"
 
 flutter_native_splash:
   # Dark, to match the app (a white splash would flash before the dark UI).
   color: "#070B11"
-  image: assets/images/app_logo.png
+  image: assets/images/app_icon_foreground.png
   # Android only: this app has no iOS or web build.
   ios: false
   web: false
   android_12:
     color: "#070B11"
-    image: assets/images/app_logo.png
+    image: assets/images/app_icon_foreground.png
