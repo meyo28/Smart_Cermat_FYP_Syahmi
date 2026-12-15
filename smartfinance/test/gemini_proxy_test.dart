@@ -99,6 +99,19 @@ void main() {
       expect(tasks, ['chat', 'other']);
     });
 
+    test('the coach is told which language to answer in', () async {
+      final prompts = <String>[];
+      final client = MockClient((req) async {
+        prompts.add(jsonEncode(jsonDecode(req.body)));
+        return _gemini({'answer': 'hi', 'dataUsed': [], 'limitations': ''});
+      });
+      final g = GeminiService(client: client, cloud: cloudWith(client));
+      await g.chatWithData('How much on food?', const []);
+      await g.chatWithData('Berapa saya belanja bulan ini?', const []);
+      expect(prompts[0], contains('is in English'));
+      expect(prompts[1], contains('is in Bahasa Malaysia'));
+    });
+
     test('the models the server allows are the ones asked for', () async {
       final asked = <String>[];
       final client = MockClient((req) async {
