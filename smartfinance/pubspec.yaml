@@ -47,6 +47,9 @@ dependencies:
   flutter_local_notifications: ^23.0.4
   timezone: ^0.11.2
   google_sign_in: ^7.2.0
+  firebase_core: ^5.2.0
+  firebase_auth: ^7.1.0
+  cloud_firestore: ^7.2.0
 
 dev_dependencies:
   flutter_test:

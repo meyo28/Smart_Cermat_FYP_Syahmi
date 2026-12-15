@@ -18,6 +18,16 @@ class DatabaseHelper {
   static const String _sharedDbName = 'finai.db';
   static const String _legacyClaimedKey = 'legacy_data_claimed';
 
+  /// Tables whose records are tracked for cloud sync (see [_createV12]).
+  static const syncedTables = [
+    'wallets',
+    'transactions',
+    'budgets',
+    'goals',
+    'loans',
+    'user_profile',
+  ];
+
   Database? _authDb; // shared: users table
   Database? _userDb; // current account's data
   String? _userDbName;
@@ -105,7 +115,7 @@ class DatabaseHelper {
     final path = join(await getDatabasesPath(), fileName);
     return await openDatabase(
       path,
-      version: 11,
+      version: 14,
       onCreate: (db, version) async {
         await _createV1(db);
         await _createV2(db);
@@ -118,6 +128,9 @@ class DatabaseHelper {
         await _createV9(db);
         await _createV10(db);
         await _createV11(db);
+        await _createV12(db);
+        await _createV13(db);
+        await _createV14(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createV2(db);
@@ -130,6 +143,9 @@ class DatabaseHelper {
         if (oldVersion < 9) await _createV9(db);
         if (oldVersion < 10) await _createV10(db);
         if (oldVersion < 11) await _createV11(db);
+        if (oldVersion < 12) await _createV12(db);
+        if (oldVersion < 13) await _createV13(db);
+        if (oldVersion < 14) await _createV14(db);
       },
     );
   }
@@ -339,6 +355,132 @@ class DatabaseHelper {
     await _safeAddColumn(db, 'users', 'email TEXT');
     await _safeAddColumn(db, 'users', 'displayName TEXT');
   }
+
+  /// DB v12: gets records ready for cloud sync. Each record has a `uuid` that
+  /// stays unique across phones (the number `id` is only unique on one phone)
+  /// and an `updatedAt` time (UTC), and every deletion is noted in
+  /// `sync_deletions` so it can be repeated elsewhere. Triggers fill these in,
+  /// so no code that writes records has to remember to.
+  Future<void> _createV12(Database db) async {
+    const now = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
+    const newUuid = 'lower(hex(randomblob(16)))';
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS sync_deletions(
+        tableName TEXT NOT NULL,
+        uuid TEXT NOT NULL,
+        deletedAt TEXT NOT NULL,
+        PRIMARY KEY(tableName, uuid)
+      )
+    ''');
+
+    final present = {
+      for (final r in await db.rawQuery(
+          "SELECT name FROM sqlite_master WHERE type = 'table'"))
+        r['name'] as String,
+    };
+
+    for (final t in syncedTables.where(present.contains)) {
+      await _safeAddColumn(db, t, 'uuid TEXT');
+      await _safeAddColumn(db, t, 'updatedAt TEXT');
+      await db.execute(
+          'UPDATE $t SET uuid = $newUuid, updatedAt = $now WHERE uuid IS NULL');
+      await db.execute(
+          'CREATE UNIQUE INDEX IF NOT EXISTS idx_${t}_uuid ON $t(uuid)');
+
+      // Values that are already given (a record from the cloud) are kept.
+      await db.execute('''
+        CREATE TRIGGER IF NOT EXISTS ${t}_sync_insert AFTER INSERT ON $t
+        WHEN NEW.uuid IS NULL OR NEW.updatedAt IS NULL
+        BEGIN
+          UPDATE $t SET uuid = COALESCE(NEW.uuid, $newUuid),
+            updatedAt = COALESCE(NEW.updatedAt, $now)
+          WHERE rowid = NEW.rowid;
+        END
+      ''');
+      // `OLD.uuid IS NOT NULL` skips the update made by the insert trigger.
+      await db.execute('''
+        CREATE TRIGGER IF NOT EXISTS ${t}_sync_update AFTER UPDATE ON $t
+        WHEN OLD.uuid IS NOT NULL AND NEW.updatedAt IS OLD.updatedAt
+        BEGIN
+          UPDATE $t SET updatedAt = $now WHERE rowid = NEW.rowid;
+        END
+      ''');
+      await db.execute('''
+        CREATE TRIGGER IF NOT EXISTS ${t}_sync_delete AFTER DELETE ON $t
+        WHEN OLD.uuid IS NOT NULL
+        BEGIN
+          INSERT OR REPLACE INTO sync_deletions(tableName, uuid, deletedAt)
+          VALUES('$t', OLD.uuid, $now);
+        END
+      ''');
+    }
+  }
+
+  /// DB v13: what sync still has to upload (`sync_pending`, filled by
+  /// triggers) and how far it has downloaded (`sync_state`).
+  Future<void> _createV13(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS sync_pending(
+        tableName TEXT NOT NULL,
+        uuid TEXT NOT NULL,
+        PRIMARY KEY(tableName, uuid)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS sync_state(
+        tableName TEXT PRIMARY KEY,
+        cursor TEXT NOT NULL
+      )
+    ''');
+
+    final present = {
+      for (final r in await db.rawQuery(
+          "SELECT name FROM sqlite_master WHERE type = 'table'"))
+        r['name'] as String,
+    };
+    for (final t in syncedTables.where(present.contains)) {
+      // Everything already here still has to be uploaded.
+      await db.execute('INSERT OR IGNORE INTO sync_pending '
+          "SELECT '$t', uuid FROM $t WHERE uuid IS NOT NULL");
+      for (final (event, row) in [
+        ('insert', 'NEW'),
+        ('update', 'NEW'),
+        ('delete', 'OLD'),
+      ]) {
+        await db.execute('''
+          CREATE TRIGGER IF NOT EXISTS ${t}_pending_$event
+          AFTER ${event.toUpperCase()} ON $t
+          WHEN $row.uuid IS NOT NULL
+          BEGIN
+            INSERT OR IGNORE INTO sync_pending(tableName, uuid)
+            VALUES('$t', $row.uuid);
+          END
+        ''');
+      }
+    }
+    await db.execute('INSERT OR IGNORE INTO sync_pending '
+        'SELECT tableName, uuid FROM sync_deletions');
+  }
+
+  /// An account has one profile, so every phone must give it the same uuid.
+  static const profileUuid = 'profile';
+
+  /// DB v14: the profile gets that fixed uuid.
+  Future<void> _createV14(Database db) async {
+    final hasProfile = (await db.rawQuery(
+            "SELECT 1 FROM sqlite_master WHERE name = 'user_profile'"))
+        .isNotEmpty;
+    if (!hasProfile) return;
+    await db.update('user_profile', {'uuid': profileUuid},
+        where: 'id = ?', whereArgs: [1]);
+    await db.delete('sync_pending',
+        where: 'tableName = ? AND uuid != ?',
+        whereArgs: ['user_profile', profileUuid]);
+  }
+
+  /// The account whose database is open, if any.
+  String? get currentUser => _currentUser;
 
   Future<void> _safeAddColumn(
       Database db, String table, String columnDef) async {
@@ -673,7 +815,8 @@ class DatabaseHelper {
     final db = await database;
     final existing = await db.query('user_profile', limit: 1);
     if (existing.isEmpty) {
-      await db.insert('user_profile', {'id': 1, ...profile});
+      await db.insert(
+          'user_profile', {'id': 1, 'uuid': profileUuid, ...profile});
     } else {
       await db.update('user_profile', profile, where: 'id = ?', whereArgs: [1]);
     }

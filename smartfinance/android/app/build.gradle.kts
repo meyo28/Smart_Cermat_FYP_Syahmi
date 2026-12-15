@@ -15,6 +15,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Firebase settings (git-ignored). Without the file the app builds as before,
+// just without the cloud.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.smartcermat.app"
     // flutter_local_notifications (loan reminders) needs compileSdk 37+.

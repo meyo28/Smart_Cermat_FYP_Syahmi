@@ -13,7 +13,9 @@ class GoogleUser {
   final String id; // stable Google account id
   final String email;
   final String? name;
-  const GoogleUser({required this.id, required this.email, this.name});
+  final String? idToken; // proves the sign-in to Firebase
+  const GoogleUser(
+      {required this.id, required this.email, this.name, this.idToken});
 }
 
 /// The user closed the Google account picker.
@@ -61,7 +63,11 @@ class PluginGoogleAuth implements GoogleAuth {
     try {
       await _ready();
       final a = await GoogleSignIn.instance.authenticate();
-      return GoogleUser(id: a.id, email: a.email, name: a.displayName);
+      return GoogleUser(
+          id: a.id,
+          email: a.email,
+          name: a.displayName,
+          idToken: a.authentication.idToken);
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled ||
           e.code == GoogleSignInExceptionCode.interrupted) {

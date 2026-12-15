@@ -8,7 +8,9 @@ import 'models/wallet_state.dart';
 import 'models/database_helper.dart';
 import 'services/auth_service.dart';
 import 'services/cloud.dart';
+import 'services/cloud_account.dart';
 import 'services/loan_reminders.dart';
+import 'services/sync_service.dart';
 import 'pages/home_page.dart';
 import 'pages/wallet_page.dart';
 import 'pages/insights_page.dart';
@@ -26,6 +28,7 @@ Future<void> main() async {
   // everything works at once and offline. Then ask for fresh data in the
   // background; if the server cannot be reached nothing changes.
   await Cloud.instance.load();
+  await startFirebase();
   runApp(const SmartCermatApp());
   unawaited(Cloud.instance.refresh());
 }
@@ -101,6 +104,13 @@ class _RootGateState extends State<RootGate> {
       return LoginPage(onAuthSuccess: () async {
         final user = await AuthService().currentUsername();
         if (user != null) await _enterAccount(user);
+        // On a new phone, fetch the user's records before deciding whether to
+        // ask for a first wallet.
+        final synced = await SyncService.instance.syncNow();
+        if (synced.receivedWallets) await WalletSetup.markDone();
+        if (synced.changed && context.mounted) {
+          await context.read<WalletState>().load();
+        }
         final done = await WalletSetup.isDone();
         if (!mounted) return;
         setState(() {
@@ -125,8 +135,9 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _index = 0;
+  Timer? _syncTimer;
   final GlobalKey<HomePageState> _homeKey = GlobalKey<HomePageState>();
   final GlobalKey<WalletPageState> _walletKey = GlobalKey<WalletPageState>();
   final GlobalKey<MorePageState> _moreKey = GlobalKey<MorePageState>();
@@ -140,6 +151,52 @@ class _MainShellState extends State<MainShell> {
     BarItem(Icons.smart_toy_rounded, 'AI'),
     BarItem(Icons.more_horiz_rounded, 'More'),
   ];
+
+  // Cloud sync: on opening the app, on coming back to it, on leaving it, and
+  // every half minute while it is on screen.
+  @override
+  void initState() {
+    super.initState();
+    if (!SyncService.instance.available) return;
+    WidgetsBinding.instance.addObserver(this);
+    SyncService.instance.addListener(_onSynced);
+    _startSyncing();
+  }
+
+  void _startSyncing() {
+    _syncTimer?.cancel();
+    _syncTimer = Timer.periodic(const Duration(seconds: 30),
+        (_) => unawaited(SyncService.instance.syncNow()));
+    unawaited(SyncService.instance.syncNow());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _startSyncing();
+    if (state == AppLifecycleState.paused) {
+      _syncTimer?.cancel();
+      unawaited(SyncService.instance.syncNow());
+    }
+  }
+
+  /// Something arrived from the cloud: show it.
+  Future<void> _onSynced() async {
+    if (!mounted) return;
+    await context.read<WalletState>().load();
+    _homeKey.currentState?.reload(showSpinner: false);
+    _walletKey.currentState?.reload();
+    _reportsKey.currentState?.reload();
+    _moreKey.currentState?.reload();
+    unawaited(LoanReminders.sync());
+  }
+
+  @override
+  void dispose() {
+    _syncTimer?.cancel();
+    SyncService.instance.removeListener(_onSynced);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   /// Switch tab, and refresh the pages that show transactions so they never
   /// show old data (a transaction may have been added from another tab).
