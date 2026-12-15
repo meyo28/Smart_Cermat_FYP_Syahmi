@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'cloud.dart';
+import 'offline_coach.dart';
 
 /// Why the last AI request did not work, so the screen can say something useful.
 enum AiFailure { none, switchedOff, notConfigured, rateLimited, dailyLimit, unavailable }
@@ -417,6 +418,10 @@ Respond with JSON in this format:
       {String? loanSummary}) async {
     if (!isConfigured) return null;
 
+    // Decided here, not left to the model: a short English question used to get a
+    // Bahasa Malaysia answer because the assistant is described as Malaysian.
+    final replyLanguage =
+        OfflineCoach.looksMalay(userQuery) ? 'Bahasa Malaysia' : 'English';
     final hasLoans = loanSummary != null && loanSummary.trim().isNotEmpty;
     final loanSection = hasLoans
         ? '''
@@ -441,6 +446,8 @@ Here is the user's recent transaction data (SQLite, on-device):
 ${txData.isEmpty ? 'No transactions recorded yet.' : txData}
 $loanSection
 The user asks: "$userQuery"
+
+LANGUAGE RULE: the question above is in $replyLanguage, so write every field of your reply ("answer", "dataUsed" and "limitations") in $replyLanguage. Do not use any other language, even if the data or these instructions are in a different one.
 
 Reply with ONLY a JSON object in this exact shape:
 {
